@@ -15,10 +15,56 @@ import { PromptActionBar, SectionCard, StepHeaderBanner, VisualSelectCard } from
 import {
   FeatureIllustration,
   MaterialMiniIllustration,
-  MoodIllustration,
-  Step1HeroCharacterIllustration,
-  StylePreviewIllustration,
 } from './illustrations/SpitzIllustrations';
+
+const BASE_URL = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const MOOD_IMAGE_PATHS: Record<MoodId, string> = {
+  cute: `${BASE_URL}assets/aistudio/q6_cute_d883a8de.png`,
+  cool: `${BASE_URL}assets/aistudio/q6_cool_1b5ebd86.png`,
+  funny: `${BASE_URL}assets/aistudio/q6_funny_82dcf28f.png`,
+  brave: `${BASE_URL}assets/aistudio/q6_brave_0379975d.png`,
+  mysterious: `${BASE_URL}assets/aistudio/q6_mysterious_c5ab095f.png`,
+  spooky: `${BASE_URL}assets/aistudio/q6_spooky_9a1b6ac2.png`,
+};
+
+const FEATURE_IMAGE_PATHS: Record<string, string> = {
+  헤드폰: `${BASE_URL}assets/aistudio/q8_headphones_3e97a1cc.png`,
+  안경: `${BASE_URL}assets/aistudio/q8_glasses_d5102206.png`,
+  모자: `${BASE_URL}assets/aistudio/q8_hat_063153e8.png`,
+  리본: `${BASE_URL}assets/aistudio/q8_ribbon_85d5b4f5.png`,
+  왕관: `${BASE_URL}assets/aistudio/q8_crown_924d8380.png`,
+  망토: `${BASE_URL}assets/aistudio/q8_cape_f1ff7c7e.png`,
+  목도리: `${BASE_URL}assets/aistudio/q8_scarf_470491d3.png`,
+  후드티: `${BASE_URL}assets/aistudio/q8_hoodie_3fffabcd.png`,
+  우주복: `${BASE_URL}assets/aistudio/q8_spacesuit_82605ac7.png`,
+  '큰 눈': `${BASE_URL}assets/aistudio/q8_big_eyes_85f69012.png`,
+  '긴 귀': `${BASE_URL}assets/aistudio/q8_long_ears_2f28e45e.png`,
+  '복슬복슬한 털': `${BASE_URL}assets/aistudio/q8_fluffy_fur_e52a8217.png`,
+  '작은 날개': `${BASE_URL}assets/aistudio/q8_small_wings_50bd71fb.png`,
+  마이크: `${BASE_URL}assets/aistudio/q8_microphone_811b64f8.png`,
+  악기: `${BASE_URL}assets/aistudio/q8_instrument_bc025ca6.png`,
+  게임기: `${BASE_URL}assets/aistudio/q8_game_console_54a04786.png`,
+  '마법 지팡이': `${BASE_URL}assets/aistudio/q8_magic_wand_d59ddc74.png`,
+};
+
+const ART_STYLE_IMAGE_PATHS: Record<ArtStyleId, string> = {
+  '3d': `${BASE_URL}assets/aistudio/q9_3d_animation_97c08821.png`,
+  webtoon: `${BASE_URL}assets/aistudio/q9_webtoon_109cb2ab.png`,
+  chibi: `${BASE_URL}assets/aistudio/q9_chibi_d2a5affb.png`,
+  game2d: `${BASE_URL}assets/aistudio/q9_2d_game_e0998664.png`,
+  pixel: `${BASE_URL}assets/aistudio/q9_pixel_art_06768831.png`,
+  watercolor: `${BASE_URL}assets/aistudio/q9_watercolor_10475ff7.png`,
+};
+
+const STEP1_COMPLETE_EXAMPLE_IMAGE_PATH = `${BASE_URL}assets/aistudio/step1_complete_example.png_7fcddcc4.png`;
+
+const OUTPUT_FORMAT_IMAGE_PATHS: Record<CharacterOutputFormat, string> = {
+  single: `${BASE_URL}assets/aistudio/format_single_character_5acde7ed.png`,
+  sheet: `${BASE_URL}assets/aistudio/format_character_sheet.png_8062efd9.png`,
+};
 
 interface Step1CharacterProps {
   state: Step1State;
@@ -164,11 +210,15 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
         description="내가 좋아하는 것을 나만의 특별한 캐릭터로 만들어요!"
         onResetStep={onResetStep}
         heroShowcase={
-          <figure className="w-[240px] sm:w-[260px] lg:w-[280px] rounded-2xl border border-orange-200/90 bg-[#FFF1E6] p-3 text-center shadow-xs">
-            <div className="w-full aspect-square overflow-hidden rounded-xl">
-              <Step1HeroCharacterIllustration />
+          <figure className="w-[240px] sm:w-[260px] lg:w-[280px] rounded-2xl border border-orange-200/90 bg-[#FFF1E6] p-2 text-center shadow-xs">
+            <div className="w-full aspect-square overflow-hidden rounded-xl bg-white flex items-center justify-center">
+              <img
+                src={STEP1_COMPLETE_EXAMPLE_IMAGE_PATH}
+                alt="완성 예시 캐릭터"
+                className="w-full h-full object-contain block"
+              />
             </div>
-            <figcaption className="mt-2 text-sm sm:text-base font-extrabold text-[#21172E]">
+            <figcaption className="mt-2 pb-0.5 text-sm sm:text-base font-extrabold text-[#21172E]">
               완성 예시
             </figcaption>
           </figure>
@@ -441,16 +491,50 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
         description="표정과 자세를 보고 원하는 느낌 하나를 고르거나, 고르지 않고 넘어가도 괜찮아요."
       >
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
-          {MOOD_OPTIONS.map((mood) => (
-            <VisualSelectCard
-              key={mood.id}
-              selected={state.mood === mood.id}
-              onClick={() => handleSelectMood(mood.id)}
-              label={mood.label}
-              largeVisual
-              visual={<MoodIllustration moodId={mood.id} />}
-            />
-          ))}
+          {MOOD_OPTIONS.map((mood) => {
+            const isSelected = state.mood === mood.id;
+            return (
+              <button
+                key={mood.id}
+                type="button"
+                onClick={() => handleSelectMood(mood.id)}
+                aria-pressed={isSelected}
+                aria-label={mood.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                  isSelected
+                    ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                    : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-[#6D28D9] text-white shadow-xs'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={MOOD_IMAGE_PATHS[mood.id]}
+                    alt={`${mood.label} 느낌 예시 캐릭터`}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
+                <span
+                  className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                  }`}
+                >
+                  {mood.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </SectionCard>
 
@@ -561,18 +645,49 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
               <h3 className="text-base sm:text-lg font-bold text-[#21172E] mb-2.5">
                 {category.label}
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
                 {category.items.map((item) => {
                   const isSelected = !state.noFeatures && state.features.includes(item.id);
                   return (
-                    <VisualSelectCard
+                    <button
                       key={item.id}
-                      selected={isSelected}
+                      type="button"
                       onClick={() => handleToggleFeature(item.id)}
-                      label={item.label}
-                      largeVisual
-                      visual={<FeatureIllustration featureId={item.id} />}
-                    />
+                      aria-pressed={isSelected}
+                      aria-label={item.label}
+                      className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                        isSelected
+                          ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                          : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                          isSelected
+                            ? 'bg-[#6D28D9] text-white shadow-xs'
+                            : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </span>
+
+                      <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                        <img
+                          src={FEATURE_IMAGE_PATHS[item.id]}
+                          alt={item.label}
+                          className="w-full h-full object-contain block"
+                        />
+                      </div>
+
+                      <span
+                        className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                          isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -582,7 +697,7 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
           {/* 기타 */}
           <div>
             <h3 className="text-base sm:text-lg font-bold text-[#21172E] mb-2.5">기타</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
               <VisualSelectCard
                 selected={!state.noFeatures && state.customFeatureEnabled}
                 onClick={handleToggleCustomFeature}
@@ -629,16 +744,50 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
         description="똑같은 캐릭터 전신 그림을 보고 마음에 드는 그림 스타일 하나를 골라 보세요."
       >
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
-          {ART_STYLE_OPTIONS.map((style) => (
-            <VisualSelectCard
-              key={style.id}
-              selected={state.artStyle === style.id}
-              onClick={() => handleSelectArtStyle(style.id)}
-              label={style.label}
-              largeVisual
-              visual={<StylePreviewIllustration styleId={style.id} />}
-            />
-          ))}
+          {ART_STYLE_OPTIONS.map((style) => {
+            const isSelected = state.artStyle === style.id;
+            return (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => handleSelectArtStyle(style.id)}
+                aria-pressed={isSelected}
+                aria-label={style.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                  isSelected
+                    ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                    : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-[#6D28D9] text-white shadow-xs'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={ART_STYLE_IMAGE_PATHS[style.id]}
+                    alt={style.label}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
+                <span
+                  className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                  }`}
+                >
+                  {style.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </SectionCard>
 
@@ -647,7 +796,7 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
         title="어떤 형태로 만들까요?"
         description="처음에 만들 캐릭터 그림 구성을 하나 골라 주세요. 선택한 그림 스타일이 적용돼요."
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {CHARACTER_OUTPUT_FORMAT_OPTIONS.map((opt) => {
             const isSelected = (state.outputFormat || 'single') === opt.id;
             return (
@@ -656,7 +805,8 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
                 type="button"
                 onClick={() => handleSelectOutputFormat(opt.id)}
                 aria-pressed={isSelected}
-                className={`group relative flex flex-col items-start text-left rounded-2xl p-5 pr-12 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                aria-label={opt.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 sm:p-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
                   isSelected
                     ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
                     : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
@@ -664,24 +814,32 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute top-4 right-4 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
                     isSelected
                       ? 'bg-[#6D28D9] text-white shadow-xs'
-                      : 'bg-white text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
                   }`}
                 >
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </span>
 
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={OUTPUT_FORMAT_IMAGE_PATHS[opt.id]}
+                    alt={opt.label}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
                 <span
-                  className={`text-lg sm:text-xl font-extrabold leading-snug ${
+                  className={`mt-2.5 text-lg sm:text-xl font-extrabold leading-snug break-keep ${
                     isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
                   }`}
                 >
                   {opt.label}
                 </span>
                 <span
-                  className={`mt-1.5 text-sm sm:text-base leading-relaxed break-keep ${
+                  className={`mt-1 pb-1 px-2 text-sm sm:text-base leading-relaxed break-keep ${
                     isSelected ? 'text-[#4C1D95]' : 'text-[#4A3B5C]'
                   }`}
                 >
