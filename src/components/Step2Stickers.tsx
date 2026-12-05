@@ -7,12 +7,65 @@ import {
 } from '../data/studioData';
 import { Step2State, StickerBackgroundMode, StickerCount, StickerFraming } from '../types';
 import { generateStep2Prompt } from '../utils/promptGenerators';
-import { PromptActionBar, SectionCard, StepHeaderBanner, VisualSelectCard } from './CommonUI';
-import {
-  StickerBackgroundIllustration,
-  StickerLayoutIllustration,
-  StickerTextOptionIllustration,
-} from './illustrations/SpitzIllustrations';
+import { PromptActionBar, SectionCard, StepHeaderBanner } from './CommonUI';
+import { StickerBackgroundIllustration } from './illustrations/SpitzIllustrations';
+
+const BASE_URL = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const STICKER_COUNT_IMAGE_PATHS: Record<StickerCount, string> = {
+  4: `${BASE_URL}assets/aistudio/step2_q1_sticker_4_4f9bffd5.png`,
+  6: `${BASE_URL}assets/aistudio/step2_q1_sticker_6_962c3e05.png`,
+  8: `${BASE_URL}assets/aistudio/step2_q1_sticker_8_03e495e4.png`,
+};
+
+const STICKER_POSE_IMAGE_PATHS: Record<string, string> = {
+  // 감정과 표정 (12종)
+  emotion_happy: `${BASE_URL}assets/aistudio/step2_q2_emotion_happy_6327b46f.png`,
+  emotion_joyful: `${BASE_URL}assets/aistudio/step2_q2_emotion_joyful_deec72b7.png`,
+  emotion_sad: `${BASE_URL}assets/aistudio/step2_q2_emotion_sad_3332febe.png`,
+  emotion_angry: `${BASE_URL}assets/aistudio/step2_q2_emotion_angry_f7d6a57b.png`,
+  emotion_surprised: `${BASE_URL}assets/aistudio/step2_q2_emotion_surprised_5dd65530.png`,
+  emotion_shy: `${BASE_URL}assets/aistudio/step2_q2_emotion_shy_2aa999b1.png`,
+  emotion_sleepy: `${BASE_URL}assets/aistudio/step2_q2_emotion_sleepy_cce2efbb.png`,
+  emotion_curious: `${BASE_URL}assets/aistudio/step2_q2_emotion_curious_f1edd3b0.png`,
+  emotion_cool: `${BASE_URL}assets/aistudio/step2_q2_emotion_cool_ebb70e3e.png`,
+  emotion_upset: `${BASE_URL}assets/aistudio/step2_q2_emotion_upset_947c5c47.png`,
+  emotion_yummy: `${BASE_URL}assets/aistudio/step2_q2_emotion_delicious_f26459f5.png`,
+  emotion_scared: `${BASE_URL}assets/aistudio/step2_q2_emotion_scared_5013c919.png`,
+
+  // 행동과 포즈 (12종)
+  action_hello: `${BASE_URL}assets/aistudio/step2_q2_pose_hello_0c78c610.png`,
+  action_love: `${BASE_URL}assets/aistudio/step2_q2_pose_love_2ec92f45.png`,
+  action_best: `${BASE_URL}assets/aistudio/step2_q2_pose_thumbs_up_1387508e.png`,
+  action_cheer: `${BASE_URL}assets/aistudio/step2_q2_pose_cheer_up_42ce6c22.png`,
+  action_v: `${BASE_URL}assets/aistudio/step2_q2_pose_victory_29c9fba9.png`,
+  action_clap: `${BASE_URL}assets/aistudio/step2_q2_pose_clap_cb2b12b9.png`,
+  action_thanks: `${BASE_URL}assets/aistudio/step2_q2_pose_thanks_e2207385.png`,
+  action_sorry: `${BASE_URL}assets/aistudio/step2_q2_pose_sorry_7300b7db.png`,
+  action_congrats: `${BASE_URL}assets/aistudio/step2_q2_pose_congrats_445a1a2a.png`,
+  action_dance: `${BASE_URL}assets/aistudio/step2_q2_pose_dance_0199c023.png`,
+  action_run: `${BASE_URL}assets/aistudio/step2_q2_pose_run_dd95f679.png`,
+  action_goodnight: `${BASE_URL}assets/aistudio/step2_q2_pose_good_night_bd52010f.png`,
+};
+
+const STICKER_FRAMING_IMAGE_PATHS: Record<StickerFraming, string> = {
+  face_only: `${BASE_URL}assets/aistudio/step2_scope_face_2f9d3f98.png`,
+  face_and_hands: `${BASE_URL}assets/aistudio/step2_scope_face_hands_2cfef7b9.png`,
+  full_body: `${BASE_URL}assets/aistudio/step2_scope_full_body_35f6092f.png`,
+};
+
+const STICKER_TEXT_MODE_IMAGE_PATHS: Record<'image_only' | 'image_and_text', string> = {
+  image_only: `${BASE_URL}assets/aistudio/step2_q3_image_only_8e89721d.png`,
+  image_and_text: `${BASE_URL}assets/aistudio/step2_q3_image_text_8d50d546.png`,
+};
+
+const STICKER_BG_IMAGE_PATHS: Partial<Record<StickerBackgroundMode, string>> = {
+  transparent: `${BASE_URL}assets/aistudio/step2_q4_bg_transparent_1bfcfa1b.png`,
+  white: `${BASE_URL}assets/aistudio/step2_q4_bg_white_fb8547c5.png`,
+  pastel: `${BASE_URL}assets/aistudio/step2_q4_bg_pastel_96060a0e.png`,
+};
 
 interface Step2StickersProps {
   state: Step2State;
@@ -149,16 +202,57 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
         description="만들고 싶은 스티커 개수와 배열을 하나 골라 주세요."
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {STICKER_COUNT_OPTIONS.map((opt) => (
-            <VisualSelectCard
-              key={opt.count}
-              selected={state.stickerCount === opt.count}
-              onClick={() => handleCountChange(opt.count)}
-              label={opt.label}
-              sublabel={opt.layoutLabel}
-              visual={<StickerLayoutIllustration count={opt.count} />}
-            />
-          ))}
+          {STICKER_COUNT_OPTIONS.map((opt) => {
+            const isSelected = state.stickerCount === opt.count;
+            return (
+              <button
+                key={opt.count}
+                type="button"
+                onClick={() => handleCountChange(opt.count)}
+                aria-pressed={isSelected}
+                aria-label={`${opt.label} (${opt.layoutLabel})`}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 sm:p-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                  isSelected
+                    ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                    : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-[#6D28D9] text-white shadow-xs'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={STICKER_COUNT_IMAGE_PATHS[opt.count]}
+                    alt={opt.label}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
+                <span
+                  className={`mt-2 text-base sm:text-lg font-extrabold leading-snug break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                  }`}
+                >
+                  {opt.label}
+                </span>
+                <span
+                  className={`mt-0.5 pb-0.5 text-xs sm:text-sm font-medium leading-snug break-keep ${
+                    isSelected ? 'text-[#6D28D9]' : 'text-[#5A4B6C]'
+                  }`}
+                >
+                  {opt.layoutLabel}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </SectionCard>
 
@@ -209,52 +303,132 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
           </div>
         )}
 
-        <div className="space-y-6">
+        <div className="space-y-8">
           {/* 감정과 표정 */}
           <div>
-            <h3 className="text-base font-bold text-[#21172E] mb-2.5">감정과 표정</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#21172E] mb-3">
+              감정과 표정
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
               {emotionPoses.map((pose) => {
                 const isSelected = state.selectedPoses.includes(pose.id);
                 const isDisabled = !isSelected && selectedCount >= targetCount;
                 return (
-                  <VisualSelectCard
+                  <button
                     key={pose.id}
-                    selected={isSelected}
+                    type="button"
                     disabled={isDisabled}
                     onClick={() => handleTogglePose(pose.id)}
-                    label={pose.label}
-                    visual={
-                      <span className="text-4xl sm:text-5xl select-none" aria-hidden="true">
-                        {pose.emoji}
-                      </span>
-                    }
-                  />
+                    aria-pressed={isSelected}
+                    aria-label={pose.label}
+                    className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                      isSelected
+                        ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                        : isDisabled
+                          ? 'bg-slate-50 border border-slate-200 cursor-not-allowed'
+                          : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                        isSelected
+                          ? 'bg-[#6D28D9] text-white shadow-xs'
+                          : isDisabled
+                            ? 'bg-white/80 text-transparent border border-slate-300'
+                            : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+
+                    <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                      <img
+                        src={STICKER_POSE_IMAGE_PATHS[pose.id]}
+                        alt={pose.label}
+                        className={`w-full h-full object-contain block ${
+                          isDisabled ? 'opacity-75' : ''
+                        }`}
+                      />
+                    </div>
+
+                    <span
+                      className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                        isSelected
+                          ? 'text-[#4C1D95]'
+                          : isDisabled
+                            ? 'text-[#5A4B6C]'
+                            : 'text-[#21172E]'
+                      }`}
+                    >
+                      {pose.label}
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
           {/* 행동과 포즈 */}
-          <div>
-            <h3 className="text-base font-bold text-[#21172E] mb-2.5">행동과 포즈</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="pt-6 border-t border-purple-100">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#21172E] mb-3">
+              행동과 포즈
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
               {actionPoses.map((pose) => {
                 const isSelected = state.selectedPoses.includes(pose.id);
                 const isDisabled = !isSelected && selectedCount >= targetCount;
                 return (
-                  <VisualSelectCard
+                  <button
                     key={pose.id}
-                    selected={isSelected}
+                    type="button"
                     disabled={isDisabled}
                     onClick={() => handleTogglePose(pose.id)}
-                    label={pose.label}
-                    visual={
-                      <span className="text-4xl sm:text-5xl select-none" aria-hidden="true">
-                        {pose.emoji}
-                      </span>
-                    }
-                  />
+                    aria-pressed={isSelected}
+                    aria-label={pose.label}
+                    className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                      isSelected
+                        ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                        : isDisabled
+                          ? 'bg-slate-50 border border-slate-200 cursor-not-allowed'
+                          : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                        isSelected
+                          ? 'bg-[#6D28D9] text-white shadow-xs'
+                          : isDisabled
+                            ? 'bg-white/80 text-transparent border border-slate-300'
+                            : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+
+                    <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                      <img
+                        src={STICKER_POSE_IMAGE_PATHS[pose.id]}
+                        alt={pose.label}
+                        className={`w-full h-full object-contain block ${
+                          isDisabled ? 'opacity-75' : ''
+                        }`}
+                      />
+                    </div>
+
+                    <span
+                      className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                        isSelected
+                          ? 'text-[#4C1D95]'
+                          : isDisabled
+                            ? 'text-[#5A4B6C]'
+                            : 'text-[#21172E]'
+                      }`}
+                    >
+                      {pose.label}
+                    </span>
+                  </button>
                 );
               })}
             </div>
@@ -267,7 +441,7 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
         title="캐릭터를 어디까지 보여줄까요?"
         description="고른 구도는 이번 스티커 전체에 똑같이 적용돼요."
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {STICKER_FRAMING_OPTIONS.map((opt) => {
             const isSelected = (state.stickerFraming || 'face_and_hands') === opt.id;
             return (
@@ -281,7 +455,8 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
                   })
                 }
                 aria-pressed={isSelected}
-                className={`group relative flex flex-col items-start text-left rounded-2xl p-4 sm:p-5 pr-11 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                aria-label={opt.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 sm:p-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
                   isSelected
                     ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
                     : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
@@ -289,24 +464,32 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute top-3.5 right-3.5 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
                     isSelected
                       ? 'bg-[#6D28D9] text-white shadow-xs'
-                      : 'bg-white text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
                   }`}
                 >
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                 </span>
 
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={STICKER_FRAMING_IMAGE_PATHS[opt.id]}
+                    alt={opt.label}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
                 <span
-                  className={`text-lg font-extrabold leading-snug ${
+                  className={`mt-2 text-base sm:text-lg font-extrabold leading-snug break-keep ${
                     isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
                   }`}
                 >
                   {opt.label}
                 </span>
                 <span
-                  className={`mt-1.5 text-sm sm:text-base leading-relaxed break-keep ${
+                  className={`mt-1 pb-1 px-1.5 text-xs sm:text-sm leading-relaxed break-keep ${
                     isSelected ? 'text-[#4C1D95]' : 'text-[#4A3B5C]'
                   }`}
                 >
@@ -323,21 +506,71 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
         title="Q3. 스티커에 글자를 넣을까요?"
         description="그림만 깔끔하게 넣거나, 어울리는 짧은 말을 함께 넣을 수 있어요."
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-          <VisualSelectCard
-            selected={state.textMode === 'image_only'}
-            onClick={() => onChange({ ...state, textMode: 'image_only' })}
-            label="그림만 넣기"
-            sublabel="표정과 포즈만으로 표현해요"
-            visual={<StickerTextOptionIllustration mode="image_only" />}
-          />
-          <VisualSelectCard
-            selected={state.textMode === 'image_and_text'}
-            onClick={() => onChange({ ...state, textMode: 'image_and_text' })}
-            label="그림과 글자 함께 넣기"
-            sublabel="짧은 인사와 말을 함께 넣어요"
-            visual={<StickerTextOptionIllustration mode="image_and_text" />}
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {(
+            [
+              {
+                id: 'image_only',
+                label: '그림만 넣기',
+                sublabel: '표정과 포즈만으로 표현해요',
+              },
+              {
+                id: 'image_and_text',
+                label: '그림과 글자 함께 넣기',
+                sublabel: '짧은 인사와 말을 함께 넣어요',
+              },
+            ] as const
+          ).map((opt) => {
+            const isSelected = state.textMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onChange({ ...state, textMode: opt.id })}
+                aria-pressed={isSelected}
+                aria-label={opt.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 sm:p-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                  isSelected
+                    ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                    : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-[#6D28D9] text-white shadow-xs'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div className="w-full aspect-square rounded-xl overflow-hidden bg-white flex items-center justify-center">
+                  <img
+                    src={STICKER_TEXT_MODE_IMAGE_PATHS[opt.id]}
+                    alt={opt.label}
+                    className="w-full h-full object-contain block"
+                  />
+                </div>
+
+                <span
+                  className={`mt-2 text-lg sm:text-xl font-extrabold leading-snug break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                  }`}
+                >
+                  {opt.label}
+                </span>
+                <span
+                  className={`mt-1 pb-1 px-2 text-sm sm:text-base leading-relaxed break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#4A3B5C]'
+                  }`}
+                >
+                  {opt.sublabel}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </SectionCard>
 
@@ -410,7 +643,7 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
         title="Q4. 스티커 배경은 어떻게 할까요?"
         description="선택한 배경은 모든 스티커에 똑같이 적용돼요."
       >
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
           {(
             [
               { id: 'transparent', label: '투명 배경' },
@@ -418,15 +651,61 @@ export const Step2Stickers: React.FC<Step2StickersProps> = ({
               { id: 'pastel', label: '파스텔 배경' },
               { id: 'custom', label: '직접 입력' },
             ] as { id: StickerBackgroundMode; label: string }[]
-          ).map((bg) => (
-            <VisualSelectCard
-              key={bg.id}
-              selected={state.backgroundMode === bg.id}
-              onClick={() => onChange({ ...state, backgroundMode: bg.id })}
-              label={bg.label}
-              visual={<StickerBackgroundIllustration mode={bg.id} />}
-            />
-          ))}
+          ).map((bg) => {
+            const isSelected = state.backgroundMode === bg.id;
+            const imgPath = STICKER_BG_IMAGE_PATHS[bg.id];
+            return (
+              <button
+                key={bg.id}
+                type="button"
+                onClick={() => onChange({ ...state, backgroundMode: bg.id })}
+                aria-pressed={isSelected}
+                aria-label={bg.label}
+                className={`group relative flex flex-col items-center text-center rounded-2xl p-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/45 focus-visible:border-[#6D28D9] ${
+                  isSelected
+                    ? 'bg-[#F3E8FF] border-2 border-[#6D28D9] shadow-sm'
+                    : 'bg-white border border-purple-200 hover:border-[#6D28D9]/70 hover:bg-[#F3E8FF]/40'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-2.5 right-2.5 z-10 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? 'bg-[#6D28D9] text-white shadow-xs'
+                      : 'bg-white/95 text-transparent border border-purple-300 group-hover:border-[#6D28D9]'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[3]" />
+                </span>
+
+                <div
+                  className={`w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center ${
+                    imgPath
+                      ? 'bg-white ring-1 ring-inset ring-slate-200/70'
+                      : 'bg-[#FFF1E6]'
+                  }`}
+                >
+                  {imgPath ? (
+                    <img
+                      src={imgPath}
+                      alt={bg.label}
+                      className="w-full h-full object-contain block"
+                    />
+                  ) : (
+                    <StickerBackgroundIllustration mode="custom" />
+                  )}
+                </div>
+
+                <span
+                  className={`mt-1.5 pb-0.5 text-sm sm:text-base font-bold leading-snug break-keep ${
+                    isSelected ? 'text-[#4C1D95]' : 'text-[#21172E]'
+                  }`}
+                >
+                  {bg.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {state.backgroundMode === 'transparent' && (

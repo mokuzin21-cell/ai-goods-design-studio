@@ -2,13 +2,12 @@ import {
   ART_STYLE_OPTIONS,
   CUSTOM_GOODS_DESIGN_OPTIONS,
   GOODS_DEFINITIONS,
-  INTRO_STYLE_OPTIONS,
   MOOD_OPTIONS,
   STICKER_COUNT_OPTIONS,
   STICKER_FRAMING_OPTIONS,
   STICKER_POSE_OPTIONS,
 } from '../data/studioData';
-import { StudioAppState } from '../types';
+import { IntroStyleId, SelectedGoodsItem, Step4GoodsEntry, StudioAppState } from '../types';
 
 /**
  * 한국어 받침 여부에 따라 자연스러운 조사를 붙여줍니다.
@@ -407,131 +406,292 @@ function resolveOptionOrCustom(choice: string, customValue: string): string {
   return choice.trim();
 }
 
+const INTRO_STYLE_PROMPT_GUIDES: Record<IntroStyleId, string> = {
+  ai: [
+    '디자인 스타일 (전문적인 캐릭터 브랜드 소개서형): 학생이 만든 캐릭터의 고유한 개성과 굿즈 종류에 가장 잘 어울리는 브랜드 아이덴티티를 판단해 구성해 줘.',
+    '- 캐릭터의 대표 색상을 활용한 조화로운 브랜드 컬러와 어울리는 타이포그래피를 적용해 줘.',
+    '- 특정 고정 틀이나 색상을 강제하지 말고, 선택한 굿즈의 종류와 개수에 맞게 캐릭터 프로필과 상품 소개가 자연스럽게 이어지는 유연한 편집 레이아웃을 설계해 줘.',
+    '- 대표 굿즈가 자연스럽게 돋보이도록 배치하고, 실제 캐릭터 브랜드 포트폴리오 수준의 완성도와 충분한 여백을 유지해 줘.',
+  ].join('\n'),
+  cute: [
+    '디자인 스타일 (감성적인 캐릭터 룩북형): 감성적인 캐릭터 브랜드의 상품 룩북이나 라이프스타일 매거진처럼 구성해 줘.',
+    '- 부드럽고 조화로운 파스텔 색상과 따뜻하고 감성적인 분위기, 부드러운 인상의 읽기 쉬운 타이포그래피를 사용해 줘.',
+    '- 레이아웃 구성: 상단에는 감성적인 제목과 캐릭터 대표 이미지를 배치하고, 중간에는 캐릭터 소개와 크기가 서로 다른 상품 사진 프레임들을 감각적으로 연결해 줘. 하단에는 대표 굿즈를 감성적인 주요 상품 사진으로 강조하고, 선물 대상과 제작 이유를 짧은 감성 문장으로 정리해 줘.',
+    '- 주의: 지나치게 많은 하트, 별, 리본 장식이나 둥근 정보 박스를 남발하지 말고, 유아용 활동지나 어린이용 스크랩북처럼 보이지 않도록 세련되게 완성해 줘.',
+  ].join('\n'),
+  dynamic: [
+    '디자인 스타일 (게임 캐릭터 아트북형): 전문적인 게임 캐릭터 아트북, 콘셉트 디자인 포트폴리오, 히어로 캐릭터 소개 페이지처럼 구성해 줘.',
+    '- 캐릭터와 어울리는 강렬한 대표 색상과 대비가 명확한 색 조합, 굵고 세련된 타이포그래피, 역동적인 사선·기하학적 그래픽 요소를 활용해 줘.',
+    '- 레이아웃 구성: 비대칭 레이아웃을 적용해 캐릭터 대표 이미지를 한쪽에 크게 배치하고, 반대쪽에는 캐릭터 이름·성격·특별한 힘 등 프로필 정보를 힘 있게 구성해 줘. 굿즈는 크기와 위치에 변화를 주어 입체적으로 배치하고, 대표 굿즈와 선택 이유를 가장 돋보이는 강조 영역에 표현해 줘.',
+    '- 주의: 게임 아트북의 시각적 연출은 살리되, 입력하지 않은 게임 UI 버튼이나 능력치 수치(HP, 공격력 등)는 임의로 추가하지 마.',
+  ].join('\n'),
+  colorful: [
+    '디자인 스타일 (현대적인 팝아트 매거진형): 현대적인 팝아트 그래픽 디자인과 감각적인 컬러 매거진을 결합한 소개서로 구성해 줘.',
+    '- 밝고 선명한 색상 조합과 캐릭터와 조화를 이루는 컬러 블록, 기하학적 그래픽, 명확하고 개성 있는 타이포그래피를 사용해 줘.',
+    '- 레이아웃 구성: 페이지를 서로 다른 크기의 컬러 영역과 감각적인 콜라주 프레임으로 나누어 캐릭터, 캐릭터 소개, 상품별로 색감이 살아나는 굿즈 이미지, 대표 굿즈 강조 블록, 학생의 생각을 배치해 줘. 모든 정보를 똑같은 크기의 네모 박스로 나누지 말고 시각적인 리듬과 변화가 느껴지게 구성해 줘.',
+    '- 주의: 지나치게 복잡하거나 산만한 배색은 피하고, 모든 한국어 글자가 한눈에 잘 읽히도록 대비와 가독성을 유지해 줘.',
+  ].join('\n'),
+  clean: [
+    '디자인 스타일 (프리미엄 상품 카탈로그형): 전문적인 라이프스타일 브랜드의 상품 카탈로그 또는 제품 디자인 스튜디오 포트폴리오처럼 구성해 줘.',
+    '- 흰색·아이보리 등 절제된 기본 색상과 캐릭터와 어울리는 제한적인 강조 색상, 넓고 정돈된 여백, 정교한 그리드 레이아웃, 간결하고 세련된 타이포그래피를 사용해 줘.',
+    '- 레이아웃 구성: 상단에는 간결한 제목과 정돈된 캐릭터 프로필을 배치하고, 페이지의 주요 영역에는 대표 굿즈의 고품질 스튜디오 제품 목업을 크게 강조해 줘. 나머지 굿즈는 정돈된 카탈로그 그리드로 배열하고, 하단에는 캐릭터를 만든 이유, 대표 굿즈 선택 이유, 선물하고 싶은 대상을 깔끔하게 정리해 줘.',
+    '- 주의: 불필요한 장식 요소를 최소화하고 고품질 제품 사진과 정갈한 편집 디자인 중심으로 완성해 줘.',
+  ].join('\n'),
+};
+
+function findMatchingStep3Item(
+  entry: Step4GoodsEntry,
+  step3: StudioAppState['step3']
+): { item: SelectedGoodsItem; colorMode: StudioAppState['step3']['colorMode']; customColors: string[] } | null {
+  const direct = step3.selectedGoods.find((item) => item.instanceId === entry.entryId);
+  if (direct) {
+    return {
+      item: direct,
+      colorMode: step3.colorMode,
+      customColors: step3.customColors,
+    };
+  }
+
+  for (const batch of step3.history) {
+    const histMatch = batch.items.find((item) =>
+      entry.entryId.startsWith(`hist_${batch.id}_${item.instanceId}_`)
+    );
+    if (histMatch) {
+      return {
+        item: histMatch,
+        colorMode: batch.colorMode,
+        customColors: batch.customColors,
+      };
+    }
+  }
+
+  return null;
+}
+
+function getConfirmedStep4Goods(appState: StudioAppState): Step4GoodsEntry[] {
+  const { step3, step4 } = appState;
+  if (step4.madeGoods.length > 0 || step4.hasManuallyEditedGoods) {
+    return step4.madeGoods;
+  }
+  return step3.selectedGoods.map((item) => ({
+    entryId: item.instanceId,
+    goodsId: item.goodsId,
+    name: item.name,
+    isCustom: item.isCustom,
+    designLabel: getGoodsDesignShortLabel(
+      item.goodsId,
+      item.isCustom,
+      item.designOptionId,
+      item.customDesignText
+    ),
+  }));
+}
+
+function formatStep3ColorSummary(
+  colorMode: StudioAppState['step3']['colorMode'],
+  customColors: string[]
+): string {
+  if (colorMode === 'pastel') return '부드럽고 따뜻한 파스텔 톤 굿즈 바탕색';
+  if (colorMode === 'colorful') return '밝고 다양한 알록달록한 굿즈 바탕색';
+  if (colorMode === 'custom' && customColors.length > 0) {
+    return `${customColors.join(', ')} 중심의 굿즈 바탕색`;
+  }
+  return '캐릭터에 가장 잘 어울리는 조화로운 굿즈 바탕색';
+}
+
 export function generateStep4ImagePrompt(appState: StudioAppState): string {
   const { step1, step2, step3, step4 } = appState;
   const lines: string[] = [];
   const isSheet = step1.outputFormat === 'sheet';
 
-  if (isSheet) {
-    lines.push(
-      '지금까지 이 채팅에서 만든 캐릭터 설정집, 완성된 캐릭터 스티커, 디자인 굿즈 목업을 활용하여 나만의 디자인 굿즈 소개서를 만들어줘.'
-    );
-  } else {
-    lines.push(
-      '지금까지 이 채팅에서 만든 기본 캐릭터, 완성된 캐릭터 스티커, 디자인 굿즈 목업을 활용하여 나만의 디자인 굿즈 소개서를 만들어줘.'
-    );
-  }
-
-  // STEP 1 캐릭터 정보 요약
-  const charLines: string[] = [];
   const charName = step1.characterName.trim();
-  if (charName) charLines.push(`- 캐릭터 이름: ${charName}`);
   const mat1 = step1.material1.trim();
   const mat2 = step1.material2.trim();
-  if (mat1 && mat2) {
-    charLines.push(`- 캐릭터 소재: ${mat1}, ${mat2}`);
-  } else if (mat1) {
-    charLines.push(`- 캐릭터 소재: ${mat1}`);
-  }
-  if (step1.colorMode === 'custom' && step1.colors.length > 0) {
-    charLines.push(`- 캐릭터 색상: ${step1.colors.join(', ')}`);
-  }
+  const materialText = [mat1, mat2].filter(Boolean).join(', ');
+  const personality = (step1.personality ?? '').trim();
+  const trait = (step1.trait ?? '').trim();
+  const rawPower = (step1.specialPower ?? '').trim();
+  const specialPower = rawPower && !isNoSpecialPowerAnswer(rawPower) ? rawPower : '';
   const features = getStep1FeaturesList(step1);
+  const moodObj = step1.mood ? MOOD_OPTIONS.find((m) => m.id === step1.mood) : undefined;
+  const styleObj = step1.artStyle
+    ? ART_STYLE_OPTIONS.find((s) => s.id === step1.artStyle)
+    : undefined;
+
+  const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
+  const confirmedGoods = getConfirmedStep4Goods(appState);
+  const favGoods = confirmedGoods.find((g) => g.entryId === step4.favoriteGoodsEntryId);
+  const favReason = resolveOptionOrCustom(step4.favoriteReason, step4.favoriteReasonCustom);
+  const giftRecipient = resolveOptionOrCustom(step4.giftRecipient, step4.giftRecipientCustom);
+
+  // 1. 소개서 제작 목적 및 첨부 이미지 활용 안내
+  const titleInstruction = charName
+    ? `기본 제목은 '나만의 디자인 굿즈'로 하고, 캐릭터 이름 '${charName}'을 부제목이나 주요 타이포그래피 포인트로 함께 돋보이게 배치해 줘.`
+    : `기본 제목은 '나만의 디자인 굿즈'로 명확하게 배치해 줘.`;
+
+  const attachmentGuide = isSheet
+    ? '이 대화에 내가 생성해 첨부한 캐릭터 설정집 이미지(정면 모습 포함), 캐릭터 스티커 이미지, 디자인 굿즈 목업 이미지가 있다면 그 실제 작품 이미지를 최우선으로 활용해 줘.'
+    : '이 대화에 내가 생성해 첨부한 캐릭터 이미지, 캐릭터 스티커 이미지, 디자인 굿즈 목업 이미지가 있다면 그 실제 작품 이미지를 최우선으로 활용해 줘.';
+
+  lines.push(
+    [
+      '제작 목적: 학생이 직접 상상하고 디자인한 캐릭터와 디자인 굿즈를 소개하는 전문적인 창작 작품 포트폴리오 겸 굿즈 소개서 한 장을 디자인해 줘. 단순한 상품 광고 전단지나 유아용 활동지가 아니라, 캐릭터의 개성, 창작 의도, 제작한 굿즈, 학생의 생각이 조화롭게 담긴 완성도 높은 소개서로 만들어 줘.',
+      titleInstruction,
+      `${attachmentGuide} 선택 화면의 안내용 예시 이미지를 학생의 실제 굿즈로 혼동하거나 예시 속 다른 캐릭터 정보를 섞지 마.`,
+    ].join(' ')
+  );
+
+  // 2. STEP 1 캐릭터 설정 정보 (입력된 값만 반영, 빈 항목 생략)
+  const profileLines: string[] = [];
+  if (charName) profileLines.push(`- 캐릭터 이름: ${charName}`);
+  if (materialText) profileLines.push(`- 캐릭터 소재: ${materialText}`);
+  if (personality) profileLines.push(`- 캐릭터 성격: ${personality}`);
+  if (trait) profileLines.push(`- 좋아하거나 잘하는 것: ${trait}`);
+  if (specialPower) profileLines.push(`- 특별한 힘: ${specialPower}`);
+
+  const visualTraits: string[] = [];
+  if (moodObj) visualTraits.push(`전체 느낌은 '${moodObj.label}' 인상으로 표현`);
+  if (step1.colorMode === 'custom' && step1.colors.length > 0) {
+    visualTraits.push(`고유 색상은 ${step1.colors.join(', ')} 중심으로 유지`);
+  } else {
+    visualTraits.push('기존 캐릭터의 고유 색상을 일관되게 유지');
+  }
   if (features.length > 0) {
-    charLines.push(`- 캐릭터 특징: ${features.join(', ')}`);
+    visualTraits.push(`외형 및 꾸미기 요소(${features.join(', ')})를 빠짐없이 반영`);
   }
-  if (step1.mood) {
-    const moodObj = MOOD_OPTIONS.find((m) => m.id === step1.mood);
-    if (moodObj) charLines.push(`- 캐릭터 느낌: ${moodObj.label}`);
+  if (styleObj) {
+    visualTraits.push(`그림 스타일은 '${styleObj.label}'(${styleObj.promptDesc})로 일관되게 유지`);
   }
-  if (step1.artStyle) {
-    const styleObj = ART_STYLE_OPTIONS.find((s) => s.id === step1.artStyle);
-    if (styleObj) charLines.push(`- 그림 스타일: ${styleObj.label}`);
-  }
+  visualTraits.push(
+    isSheet
+      ? '기존 캐릭터 결과물 형식(캐릭터 설정집)의 외형과 설정을 일관되게 유지'
+      : '기존 캐릭터 결과물 형식(캐릭터 한 장)의 외형과 설정을 일관되게 유지'
+  );
 
-  if (charLines.length > 0) {
-    lines.push(`캐릭터 정보:\n${charLines.join('\n')}`);
+  const charSectionParts: string[] = [];
+  if (profileLines.length > 0) {
+    charSectionParts.push(
+      `나의 캐릭터 프로필 (읽기 쉬운 짧은 한국어 문장 또는 깔끔한 프로필 형태로 자연스럽게 정리하고, 적지 않은 항목은 임의로 지어내지 마):\n${profileLines.join('\n')}`
+    );
   }
-
-  // STEP 2 스티커 정보 요약 (구도 설정은 STEP 2 전용이므로 소개서 생성 조건에 섞지 않음)
+  if (visualTraits.length > 0) {
+    charSectionParts.push(`캐릭터 시각 표현 유지 방향: ${visualTraits.join(', ')}.`);
+  }
   if (step2.selectedPoses.length > 0) {
     const poseLabels = step2.selectedPoses
       .map((id) => STICKER_POSE_OPTIONS.find((p) => p.id === id)?.label)
       .filter(Boolean)
       .join(', ');
     if (poseLabels) {
-      lines.push(`캐릭터 스티커 정보: 총 ${step2.stickerCount}개 (${poseLabels})`);
+      charSectionParts.push(
+        `참고용 캐릭터 스티커 표정·포즈(${step2.stickerCount}종): ${poseLabels} (스티커 이미지가 대화에 있다면 조화롭게 함께 활용 가능).`
+      );
     }
   }
-
-  // STEP 3/4 굿즈 정보
-  if (step4.madeGoods.length > 0) {
-    const goodsNames = step4.madeGoods.map((g) => g.name).join(', ');
-    lines.push(`제작한 디자인 굿즈: ${goodsNames}`);
-  } else if (step3.selectedGoods.length > 0) {
-    const goodsNames = step3.selectedGoods.map((g) => g.name).join(', ');
-    lines.push(`제작한 디자인 굿즈: ${goodsNames}`);
+  if (charSectionParts.length > 0) {
+    lines.push(charSectionParts.join('\n'));
   }
 
-  // STEP 4 학생의 생각 (답변한 항목만 포함)
-  const studentThoughts: string[] = [];
-  const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
+  // 3. STEP 4 Q1 캐릭터 제작 이유
   if (createReason) {
-    studentThoughts.push(`- 캐릭터를 만든 이유: ${createReason}`);
+    lines.push(
+      `캐릭터를 만든 이유: "${createReason}" (학생의 창작 의도가 잘 드러나도록 원래 의미를 바꾸지 않고 자연스러운 짧은 한국어 문장으로 소개서에 담아 줘.)`
+    );
   }
 
-  const favGoods = step4.madeGoods.find((g) => g.entryId === step4.favoriteGoodsEntryId);
-  if (favGoods) {
-    studentThoughts.push(`- 가장 마음에 드는 굿즈: ${favGoods.name}`);
-  }
+  // 4 & 5. STEP 4 Q2 최종 굿즈 목록 + STEP 3 상품별 디자인 설정
+  if (confirmedGoods.length > 0) {
+    const colorMatches: { colorMode: StudioAppState['step3']['colorMode']; customColors: string[] }[] = [];
+    const goodsListLines = confirmedGoods.map((entry, idx) => {
+      const matched = findMatchingStep3Item(entry, step3);
+      if (matched) {
+        colorMatches.push({
+          colorMode: matched.colorMode,
+          customColors: matched.customColors,
+        });
+        const detail = getGoodsDesignDescription(
+          matched.item.goodsId,
+          matched.item.isCustom,
+          matched.item.designOptionId,
+          matched.item.customDesignText
+        );
+        const shortLabel = entry.designLabel || getGoodsDesignShortLabel(
+          matched.item.goodsId,
+          matched.item.isCustom,
+          matched.item.designOptionId,
+          matched.item.customDesignText
+        );
+        const settingText =
+          shortLabel && detail && detail !== shortLabel
+            ? `${shortLabel} — ${detail}`
+            : detail || shortLabel;
+        return `${idx + 1}. ${entry.name}${settingText ? ` (배치/디자인 설정: ${settingText})` : ''}`;
+      }
 
-  const favReason = resolveOptionOrCustom(step4.favoriteReason, step4.favoriteReasonCustom);
-  if (favReason) {
-    studentThoughts.push(`- 그 굿즈가 마음에 드는 이유: ${favReason}`);
-  }
+      if (entry.designLabel) {
+        return `${idx + 1}. ${entry.name} (배치/디자인 설정: ${entry.designLabel})`;
+      }
 
-  const giftRecipient = resolveOptionOrCustom(step4.giftRecipient, step4.giftRecipientCustom);
-  if (giftRecipient) {
-    studentThoughts.push(`- 선물하고 싶은 사람: ${giftRecipient}`);
-  }
+      return `${idx + 1}. ${entry.name}`;
+    });
 
-  if (studentThoughts.length > 0) {
-    lines.push(`작품 소개 내용:\n${studentThoughts.join('\n')}`);
-  }
+    const goodsBlock: string[] = [
+      `내가 만든 디자인 굿즈 목록 (반드시 아래 ${confirmedGoods.length}개의 굿즈만 빠짐없이 모두 소개하고, 예시 이미지의 3개 고정 구성에 맞추지 말고 실제 개수인 ${confirmedGoods.length}개에 맞게 배치해 줘):`,
+      ...goodsListLines,
+      '각 굿즈는 상품 이름과 함께 캐릭터가 실제 제품에 자연스럽게 적용된 고품질 제품 목업 이미지로 보여줘.',
+    ];
 
-  // 포함 요소 안내
-  const includeItems: string[] = [
-    '제목("나만의 디자인 굿즈 소개서")',
-    charName ? `캐릭터 이름(${charName})` : '',
-    isSheet ? '완성한 캐릭터 설정집 이미지' : '기본 캐릭터 이미지',
-    '캐릭터 소재 및 특징',
-    createReason ? '캐릭터를 만든 이유' : '',
-    '완성된 캐릭터 스티커',
-    '디자인 굿즈 목업',
-    favGoods ? '가장 마음에 드는 굿즈' : '',
-    favReason ? '마음에 드는 이유' : '',
-    giftRecipient ? '선물하고 싶은 사람' : '',
-  ].filter(Boolean);
-
-  lines.push(`소개서에 꼭 들어갈 내용: ${includeItems.join(', ')}`);
-
-  const introStyleObj = INTRO_STYLE_OPTIONS.find((s) => s.id === step4.introStyle);
-  if (introStyleObj) {
-    if (introStyleObj.id === 'ai') {
-      lines.push(
-        '소개서 디자인 스타일: 캐릭터의 색상, 그림 스타일, 분위기에 가장 잘 어울리는 개성 있는 디자인으로 꾸며 줘. 모든 요소의 배치는 정형화된 한 가지 틀에 갇히지 않고 이 캐릭터에 맞게 자유롭게 구성해 줘.'
-      );
-    } else {
-      lines.push(
-        `소개서 디자인 스타일: 캐릭터의 색상, 그림 스타일, 분위기와 조화를 이루면서 ${introStyleObj.promptDesc}으로 개성 있게 꾸며 줘. 모든 요소의 배치는 정형화된 한 가지 틀에 갇히지 않고 이 캐릭터에 가장 잘 어울리게 자유롭게 구성해 줘.`
+    if (colorMatches.length > 0) {
+      const primaryColorSetting = colorMatches[0];
+      goodsBlock.push(
+        `굿즈 바탕 색상 설정: ${formatStep3ColorSummary(
+          primaryColorSetting.colorMode,
+          primaryColorSetting.customColors
+        )} (단, 인형·피규어처럼 캐릭터 자체 형태인 상품은 캐릭터의 원래 색상을 유지해 줘).`
       );
     }
+
+    lines.push(goodsBlock.join('\n'));
   }
 
+  // 6 & 7. STEP 4 Q3 대표 굿즈 + Q4 선택 이유
+  if (favGoods || favReason) {
+    const favLines: string[] = ['가장 마음에 드는 대표 굿즈 소개:'];
+    if (favGoods) {
+      favLines.push(
+        `- 대표 굿즈: ${favGoods.name} (크기, 배치 위치, 타이포그래피, 강조 색상을 활용해 다른 굿즈보다 자연스럽게 돋보이는 대표 상품으로 표현해 줘.)`
+      );
+    }
+    if (favReason) {
+      favLines.push(
+        `- 마음에 드는 이유: "${favReason}" (대표 굿즈 옆에 읽기 쉬운 짧은 한국어 문장으로 함께 배치해 줘.)`
+      );
+    }
+    lines.push(favLines.join('\n'));
+  }
+
+  // 8. STEP 4 Q5 선물 대상
+  if (giftRecipient) {
+    lines.push(
+      `선물하고 싶은 대상: "${giftRecipient}" (학생이 적은 대상 그대로 의미를 바꾸지 말고 짧고 따뜻한 한국어 문장으로 소개서에 표현해 줘.)`
+    );
+  }
+
+  // 9. STEP 4 Q6 스타일별 디자인 지침 (선택한 스타일 하나만 포함)
+  const selectedStyle: IntroStyleId = step4.introStyle || 'ai';
+  const styleGuide = INTRO_STYLE_PROMPT_GUIDES[selectedStyle] || INTRO_STYLE_PROMPT_GUIDES.ai;
+  lines.push(styleGuide);
+
+  // 10. 공통 출력 형식 및 품질 조건
   lines.push(
-    isSheet
-      ? '주의 및 출력 규칙: 완성한 캐릭터 설정집, 완성된 캐릭터 스티커, 굿즈 이미지는 새롭게 다시 바꾸지 말고 기존 완성 이미지의 모습과 외형을 그대로 활용해 줘. 짧고 읽기 쉬운 자연스러운 한국어를 사용하고, 내가 입력하지 않은 내용을 임의로 지어내거나 불필요한 개인정보를 절대 추가하지 마. 인쇄하기 좋도록 사방에 충분한 여백을 두고 이미지와 글자가 잘리지 않게 A4 세로형 비율의 이미지 한 장으로 생성해 줘.'
-      : '주의 및 출력 규칙: 기존에 만든 기본 캐릭터, 완성된 캐릭터 스티커, 굿즈 이미지는 새롭게 다시 바꾸지 말고 기존 완성 이미지의 모습과 외형을 그대로 활용해 줘. 짧고 읽기 쉬운 자연스러운 한국어를 사용하고, 내가 입력하지 않은 내용을 임의로 지어내거나 불필요한 개인정보를 절대 추가하지 마. 인쇄하기 좋도록 사방에 충분한 여백을 두고 이미지와 글자가 잘리지 않게 A4 세로형 비율의 이미지 한 장으로 생성해 줘.'
+    [
+      '출력 형식 및 품질 조건:',
+      '- A4 세로형 한 장(210:297 비율), 인쇄에 적합한 고해상도 편집 디자인 이미지로 제작해 줘.',
+      '- 명확한 정보 계층 구조, 사방의 충분한 여백, 캐릭터 이미지와 상품 목업 이미지의 균형을 맞춰 줘.',
+      '- 모든 한글 텍스트는 오타 없이 정확하고 읽기 쉽게 표기하고, 내용이 잘리거나 글자·이미지가 서로 겹치지 않게 해 줘.',
+      '- 불필요한 영어 문구, 임의의 브랜드 로고, 워터마크를 넣지 마.',
+      '- 학생이 비워 둔 항목의 화면 안내 문구, 지어낸 성격·능력·이야기, 불필요한 개인정보는 소개서 본문에 절대 넣지 마.',
+    ].join('\n')
   );
 
   return lines.join('\n\n');
@@ -542,20 +702,38 @@ export function generateStep4TextOnlyPrompt(appState: StudioAppState): string {
   const lines: string[] = [];
 
   lines.push(
-    '지금까지 만든 내 캐릭터와 디자인 굿즈를 친구와 선생님께 발표할 수 있도록 읽기 쉬운 "나만의 디자인 굿즈 소개서" 글 내용을 작성해 줘.'
+    '지금까지 만든 내 캐릭터와 디자인 굿즈를 소개하는 "나만의 디자인 굿즈" 소개서 글 내용을 작성해 줘. 발달장애 고등학생이 스스로 읽고 친구와 선생님께 자신의 작품을 자신 있게 소개할 수 있도록 쉽고 자연스러운 한국어 문장으로 정리해 줘.'
   );
 
   const infoLines: string[] = [];
   const charName = step1.characterName.trim();
   if (charName) infoLines.push(`- 캐릭터 이름: ${charName}`);
+
   const mat1 = step1.material1.trim();
   const mat2 = step1.material2.trim();
-  if (mat1) infoLines.push(`- 캐릭터 소재: ${mat2 ? `${mat1}, ${mat2}` : mat1}`);
+  if (mat1 || mat2) {
+    infoLines.push(`- 캐릭터 소재: ${[mat1, mat2].filter(Boolean).join(', ')}`);
+  }
+
+  const personality = (step1.personality ?? '').trim();
+  if (personality) infoLines.push(`- 캐릭터 성격: ${personality}`);
+
+  const trait = (step1.trait ?? '').trim();
+  if (trait) infoLines.push(`- 좋아하거나 잘하는 것: ${trait}`);
+
+  const rawPower = (step1.specialPower ?? '').trim();
+  if (rawPower && !isNoSpecialPowerAnswer(rawPower)) {
+    infoLines.push(`- 특별한 힘: ${rawPower}`);
+  }
+
+  const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
+  if (createReason) infoLines.push(`- 캐릭터를 만든 이유: ${createReason}`);
+
   if (step1.colorMode === 'custom' && step1.colors.length > 0) {
     infoLines.push(`- 캐릭터 색상: ${step1.colors.join(', ')}`);
   }
   const features = getStep1FeaturesList(step1);
-  if (features.length > 0) infoLines.push(`- 캐릭터 특징: ${features.join(', ')}`);
+  if (features.length > 0) infoLines.push(`- 캐릭터 특징·꾸미기: ${features.join(', ')}`);
   if (step1.mood) {
     const m = MOOD_OPTIONS.find((x) => x.id === step1.mood);
     if (m) infoLines.push(`- 캐릭터 느낌: ${m.label}`);
@@ -573,32 +751,40 @@ export function generateStep4TextOnlyPrompt(appState: StudioAppState): string {
     if (poseLabels) infoLines.push(`- 만든 스티커(${step2.stickerCount}개): ${poseLabels}`);
   }
 
-  const madeList =
-    step4.madeGoods.length > 0
-      ? step4.madeGoods.map((g) => g.name)
-      : step3.selectedGoods.map((g) => g.name);
-  if (madeList.length > 0) {
-    infoLines.push(`- 만든 굿즈: ${madeList.join(', ')}`);
+  const confirmedGoods = getConfirmedStep4Goods(appState);
+  if (confirmedGoods.length > 0) {
+    const goodsSummary = confirmedGoods
+      .map((g) => {
+        const matched = findMatchingStep3Item(g, step3);
+        const detail = matched
+          ? getGoodsDesignShortLabel(
+              matched.item.goodsId,
+              matched.item.isCustom,
+              matched.item.designOptionId,
+              matched.item.customDesignText
+            )
+          : g.designLabel;
+        return detail ? `${g.name}(${detail})` : g.name;
+      })
+      .join(', ');
+    infoLines.push(`- 제작한 굿즈(${confirmedGoods.length}개): ${goodsSummary}`);
   }
 
-  const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
-  if (createReason) infoLines.push(`- 캐릭터를 만든 이유: ${createReason}`);
-
-  const favGoods = step4.madeGoods.find((g) => g.entryId === step4.favoriteGoodsEntryId);
+  const favGoods = confirmedGoods.find((g) => g.entryId === step4.favoriteGoodsEntryId);
   if (favGoods) infoLines.push(`- 가장 마음에 드는 굿즈: ${favGoods.name}`);
 
   const favReason = resolveOptionOrCustom(step4.favoriteReason, step4.favoriteReasonCustom);
-  if (favReason) infoLines.push(`- 마음에 드는 이유: ${favReason}`);
+  if (favReason) infoLines.push(`- 그 굿즈가 마음에 드는 이유: ${favReason}`);
 
   const giftRecipient = resolveOptionOrCustom(step4.giftRecipient, step4.giftRecipientCustom);
-  if (giftRecipient) infoLines.push(`- 선물하고 싶은 사람: ${giftRecipient}`);
+  if (giftRecipient) infoLines.push(`- 선물하고 싶은 대상: ${giftRecipient}`);
 
   if (infoLines.length > 0) {
-    lines.push(`정리할 정보:\n${infoLines.join('\n')}`);
+    lines.push(`반영할 정보 (적힌 정보만 사용하고, 비어 있는 항목은 생략해 줘):\n${infoLines.join('\n')}`);
   }
 
   lines.push(
-    '작성 규칙: 이미지 생성 없이 텍스트로만 정리해 줘. 고등학생이 발표하기 좋은 따뜻하고 당당한 말투로 짧고 이해하기 쉬운 문장으로 작성하고, 내가 적지 않은 내용은 임의로 추가하지 마.'
+    '작성 규칙: 이미지, 제품 목업, 복잡한 시각 레이아웃은 생성하지 말고 오직 소개서 글 내용(제목, 캐릭터 소개, 만든 굿즈 소개, 가장 마음에 드는 굿즈와 이유, 선물하고 싶은 사람)만 텍스트로 작성해 줘. 내가 적지 않은 성격·능력·이야기를 임의로 창작하거나 답변의 원래 의미를 바꾸지 말고, 짧고 이해하기 쉬운 한국어 문장으로 써 줘.'
   );
 
   return lines.join('\n\n');
