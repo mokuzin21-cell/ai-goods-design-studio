@@ -7,7 +7,14 @@ import {
   STICKER_FRAMING_OPTIONS,
   STICKER_POSE_OPTIONS,
 } from '../data/studioData';
-import { IntroStyleId, SelectedGoodsItem, Step4GoodsEntry, StudioAppState } from '../types';
+import {
+  IntroStyleId,
+  SelectedGoodsItem,
+  Step1State,
+  Step4CharacterInfo,
+  Step4GoodsEntry,
+  StudioAppState,
+} from '../types';
 
 /**
  * 한국어 받침 여부에 따라 자연스러운 조사를 붙여줍니다.
@@ -34,6 +41,53 @@ export function getStep1FeaturesList(state: StudioAppState['step1']): string[] {
     items.push(custom);
   }
   return items;
+}
+
+const STEP4_PLACEHOLDER_HINT_VALUES = new Set([
+  'AI에게 맡기기',
+  '입력하지 않았어요',
+  '아직 입력하지 않았어요',
+  '아직 정하지 않았어요',
+  '선택하지 않음',
+  '정하지 않음',
+  '추가하지 않음',
+]);
+
+export function sanitizeStep4CharacterField(value?: string): string {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed || STEP4_PLACEHOLDER_HINT_VALUES.has(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
+export function deriveStep4CharacterInfoFromStep1(step1: Step1State): Step4CharacterInfo {
+  const material = [step1.material1.trim(), step1.material2.trim()]
+    .filter(Boolean)
+    .join(', ');
+  const colors =
+    step1.colorMode === 'custom' && step1.colors.length > 0
+      ? step1.colors.join(', ')
+      : '';
+  const features = getStep1FeaturesList(step1).join(', ');
+  const mood = step1.mood
+    ? (MOOD_OPTIONS.find((m) => m.id === step1.mood)?.label ?? '')
+    : '';
+  const artStyle = step1.artStyle
+    ? (ART_STYLE_OPTIONS.find((s) => s.id === step1.artStyle)?.label ?? '')
+    : '';
+
+  return {
+    characterName: sanitizeStep4CharacterField(step1.characterName),
+    material: sanitizeStep4CharacterField(material),
+    personality: sanitizeStep4CharacterField(step1.personality),
+    trait: sanitizeStep4CharacterField(step1.trait),
+    specialPower: sanitizeStep4CharacterField(step1.specialPower),
+    colors: sanitizeStep4CharacterField(colors),
+    features: sanitizeStep4CharacterField(features),
+    mood: sanitizeStep4CharacterField(mood),
+    artStyle: sanitizeStep4CharacterField(artStyle),
+  };
 }
 
 function isNoSpecialPowerAnswer(value: string): boolean {
@@ -72,7 +126,7 @@ export function generateStep1Prompt(state: StudioAppState['step1']): string {
 
   const lines: string[] = [];
 
-  // 1. 공통 캐릭터 설정: 소재와 독창성 안내
+  // 1. 공통 캐릭터 설정: 소재 본연의 형태 유지, 이름 및 독창성 안내
   const baseSentences: string[] = [];
   if (m2) {
     baseSentences.push(
@@ -83,6 +137,10 @@ export function generateStep1Prompt(state: StudioAppState['step1']): string {
       `${josa(m1, '을', '를')} 바탕으로 나만의 독창적인 캐릭터를 설정하고 디자인해 줘.`
     );
   }
+
+  baseSentences.push(
+    '소재의 고유한 생김새와 기본 형태를 최대한 살리고, 특별한 요청이 없다면 과도하게 의인화하지 말아 줘. 소재 본연의 형태를 유지하면서 표정, 특징, 의상, 액세서리, 소품 등을 창의적으로 표현하고, 사용자가 직접 사람 형태나 의인화된 캐릭터를 요청한 경우에는 그 요청을 반영해 줘.'
+  );
 
   if (name) {
     if (format === 'sheet') {
@@ -130,7 +188,7 @@ export function generateStep1Prompt(state: StudioAppState['step1']): string {
   const personaSentences: string[] = [];
   if (features.length > 0) {
     personaSentences.push(
-      `생김새와 착용하거나 들고 있는 요소로 ${features.join(', ')} 등을 캐릭터 모습에 자연스럽게 반영해 줘.`
+      `${features.join(', ')} 등의 특징과 소품을 소재 본연의 형태에 어울리도록 자연스럽게 반영해 줘. 선택한 의상과 소품을 표현하기 위해 캐릭터의 신체 구조를 사람 형태로 변경하지 않도록 해 줘.`
     );
   }
   if (personality) {
@@ -161,7 +219,7 @@ export function generateStep1Prompt(state: StudioAppState['step1']): string {
   if (format === 'sheet') {
     const sheetLines: string[] = [
       "출력 형식: 교육용 캐릭터 설정집(Character Design Sheet)을 깨끗한 흰색 바탕의 한 장으로 만들어 줘. 상단 리본 배너에는 '나의 캐릭터 설정집'이라고 적어 줘.",
-      '왼쪽에는 소재, 이름과 학생이 입력한 설정을 짧게 정리해 줘. 오른쪽에는 정면 전신을 크게 배치하고, 옆면과 뒷면 전신을 작게 배치해 줘. 각 방향에서 얼굴, 체형, 옷, 색과 소품이 일관되게 보여야 해.',
+      '왼쪽에는 소재, 이름과 학생이 입력한 설정을 짧게 정리해 줘. 오른쪽에는 정면 전신을 크게 배치하고, 옆면과 뒷면 전신을 작게 배치해 줘. 각 방향에서 캐릭터의 외형, 기본 형태, 색상, 특징과 소품이 일관되게 보여야 해.',
       '하단에는 대표색 견본, 해당하는 주요 소품, 작은 이야기 장면을 배치해 줘. 이야기 배경과 사건은 학생이 정한 설정을 바탕으로 만들어 한 컷의 그림으로 표현해 줘.',
     ];
     if (hasNoPowerAnswer) {
@@ -172,7 +230,7 @@ export function generateStep1Prompt(state: StudioAppState['step1']): string {
     lines.push(sheetLines.join(' '));
   } else {
     const singleLines: string[] = [
-      '출력 형식: 창작 캐릭터 한 명의 전신 일러스트를 깨끗한 단색 흰색 배경 위에 1:1 정사각형 비율로 한 장 그려 줘. 머리부터 발끝까지 모두 보이도록 화면 중앙에 크게 배치하고, 성격은 표정과 자세로, 특징은 외형이나 행동으로 표현해 줘.',
+      '출력 형식: 창작 캐릭터 1개의 전신 일러스트를 깨끗한 단색 흰색 배경 위에 1:1 정사각형 비율로 한 장 그려 줘. 캐릭터의 전체 모습이 잘리지 않도록 화면 중앙에 크게 배치하고, 성격은 표정과 자세로, 특징은 외형이나 행동으로 표현해 줘.',
     ];
     if (hasActualPower) {
       singleLines.push(
@@ -206,7 +264,7 @@ export function generateStep1FrontViewPrompt(state: StudioAppState['step1']): st
   );
 
   const consistencyDetails: string[] = [
-    '얼굴, 체형, 옷, 색상, 소품 등 모든 특징을 설정집과 똑같이 일관되게 유지해 줘',
+    '캐릭터의 외형, 기본 형태, 색상, 특징과 소품 등 모든 설정을 설정집과 똑같이 일관되게 유지해 줘',
   ];
   if (features.length > 0) {
     consistencyDetails.push(`설정집 속 특징(${features.join(', ')})도 빠짐없이 그대로 그려 줘`);
@@ -217,7 +275,7 @@ export function generateStep1FrontViewPrompt(state: StudioAppState['step1']): st
   lines.push(`캐릭터 유지 조건: ${consistencyDetails.join('. ')}.`);
 
   lines.push(
-    '구도와 형식 조건: 캐릭터 한 명의 정면 전신만 화면 중앙에 크게 배치하고, 머리부터 발끝까지 잘리지 않게 모두 보여줘. 설정집의 옆면·뒷면이나 색상 견본, 소품 모음은 넣지 말고 캐릭터 1명만 깔끔하게 그려 줘. 배경은 단순하고 깨끗한 단색 흰색 배경, 1:1 정사각형 비율로 만들고, 이미지 안에 글자나 로고는 넣지 마.'
+    '구도와 형식 조건: 캐릭터 1개의 정면 전신만 화면 중앙에 크게 배치하고, 전체 모습이 잘리지 않게 모두 보여줘. 설정집의 옆면·뒷면이나 색상 견본, 소품 모음은 넣지 말고 캐릭터 1개만 깔끔하게 그려 줘. 배경은 단순하고 깨끗한 단색 흰색 배경, 1:1 정사각형 비율로 만들고, 이미지 안에 글자나 로고는 넣지 마.'
   );
 
   return lines.join('\n\n');
@@ -499,23 +557,42 @@ function formatStep3ColorSummary(
   return '캐릭터에 가장 잘 어울리는 조화로운 굿즈 바탕색';
 }
 
-export function generateStep4ImagePrompt(appState: StudioAppState): string {
-  const { step1, step2, step3, step4 } = appState;
-  const lines: string[] = [];
-  const isSheet = step1.outputFormat === 'sheet';
+function getResolvedStep4CharacterInfo(appState: StudioAppState): Step4CharacterInfo {
+  const fallback = deriveStep4CharacterInfoFromStep1(appState.step1);
+  const rawInfo = appState.step4.characterInfo;
+  if (!rawInfo) return fallback;
 
-  const charName = step1.characterName.trim();
-  const mat1 = step1.material1.trim();
-  const mat2 = step1.material2.trim();
-  const materialText = [mat1, mat2].filter(Boolean).join(', ');
-  const personality = (step1.personality ?? '').trim();
-  const trait = (step1.trait ?? '').trim();
-  const rawPower = (step1.specialPower ?? '').trim();
-  const specialPower = rawPower && !isNoSpecialPowerAnswer(rawPower) ? rawPower : '';
-  const features = getStep1FeaturesList(step1);
-  const moodObj = step1.mood ? MOOD_OPTIONS.find((m) => m.id === step1.mood) : undefined;
-  const styleObj = step1.artStyle
-    ? ART_STYLE_OPTIONS.find((s) => s.id === step1.artStyle)
+  return {
+    characterName: sanitizeStep4CharacterField(rawInfo.characterName),
+    material: sanitizeStep4CharacterField(rawInfo.material),
+    personality: sanitizeStep4CharacterField(rawInfo.personality),
+    trait: sanitizeStep4CharacterField(rawInfo.trait),
+    specialPower: sanitizeStep4CharacterField(rawInfo.specialPower),
+    colors: sanitizeStep4CharacterField(rawInfo.colors),
+    features: sanitizeStep4CharacterField(rawInfo.features),
+    mood: sanitizeStep4CharacterField(rawInfo.mood),
+    artStyle: sanitizeStep4CharacterField(rawInfo.artStyle),
+  };
+}
+
+export function generateStep4ImagePrompt(appState: StudioAppState): string {
+  const { step2, step3, step4 } = appState;
+  const lines: string[] = [];
+
+  const info = getResolvedStep4CharacterInfo(appState);
+  const charName = info.characterName;
+  const materialText = info.material;
+  const personality = info.personality;
+  const trait = info.trait;
+  const rawPower = info.specialPower;
+  const hasNoPowerAnswer = rawPower ? isNoSpecialPowerAnswer(rawPower) : false;
+  const specialPower = rawPower && !hasNoPowerAnswer ? rawPower : '';
+  const colorsText = info.colors;
+  const featuresText = info.features;
+  const moodText = info.mood;
+  const artStyleText = info.artStyle;
+  const matchedStyleObj = artStyleText
+    ? ART_STYLE_OPTIONS.find((s) => s.label === artStyleText)
     : undefined;
 
   const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
@@ -527,11 +604,10 @@ export function generateStep4ImagePrompt(appState: StudioAppState): string {
   // 1. 소개서 제작 목적 및 첨부 이미지 활용 안내
   const titleInstruction = charName
     ? `기본 제목은 '나만의 디자인 굿즈'로 하고, 캐릭터 이름 '${charName}'을 부제목이나 주요 타이포그래피 포인트로 함께 돋보이게 배치해 줘.`
-    : `기본 제목은 '나만의 디자인 굿즈'로 명확하게 배치해 줘.`;
+    : `기본 제목은 '나만의 디자인 굿즈'로 명확하게 배치하고, 첨부한 설정집이나 캐릭터에 어울리는 캐릭터 이름을 부제목이나 프로필에 자연스럽게 함께 적어 줘.`;
 
-  const attachmentGuide = isSheet
-    ? '이 대화에 내가 생성해 첨부한 캐릭터 설정집 이미지(정면 모습 포함), 캐릭터 스티커 이미지, 디자인 굿즈 목업 이미지가 있다면 그 실제 작품 이미지를 최우선으로 활용해 줘.'
-    : '이 대화에 내가 생성해 첨부한 캐릭터 이미지, 캐릭터 스티커 이미지, 디자인 굿즈 목업 이미지가 있다면 그 실제 작품 이미지를 최우선으로 활용해 줘.';
+  const attachmentGuide =
+    '이 대화에 내가 생성해 첨부한 캐릭터 이미지 또는 캐릭터 설정집 이미지(정면 모습 포함), 캐릭터 스티커 이미지, 디자인 굿즈 목업 이미지가 있다면 그 실제 작품 이미지를 최우선으로 활용해 줘.';
 
   lines.push(
     [
@@ -541,42 +617,97 @@ export function generateStep4ImagePrompt(appState: StudioAppState): string {
     ].join(' ')
   );
 
-  // 2. STEP 1 캐릭터 설정 정보 (입력된 값만 반영, 빈 항목 생략)
-  const profileLines: string[] = [];
-  if (charName) profileLines.push(`- 캐릭터 이름: ${charName}`);
-  if (materialText) profileLines.push(`- 캐릭터 소재: ${materialText}`);
-  if (personality) profileLines.push(`- 캐릭터 성격: ${personality}`);
-  if (trait) profileLines.push(`- 좋아하거나 잘하는 것: ${trait}`);
-  if (specialPower) profileLines.push(`- 특별한 힘: ${specialPower}`);
+  // 2. STEP 4 캐릭터 정보 (입력 항목 우선 반영 + 미입력 항목 AI 자동 작성)
+  const enteredProfileLines: string[] = [];
+  const missingFieldNames: string[] = [];
 
-  const visualTraits: string[] = [];
-  if (moodObj) visualTraits.push(`전체 느낌은 '${moodObj.label}' 인상으로 표현`);
-  if (step1.colorMode === 'custom' && step1.colors.length > 0) {
-    visualTraits.push(`고유 색상은 ${step1.colors.join(', ')} 중심으로 유지`);
+  if (charName) {
+    enteredProfileLines.push(`- 캐릭터 이름: ${charName}`);
   } else {
-    visualTraits.push('기존 캐릭터의 고유 색상을 일관되게 유지');
+    missingFieldNames.push('캐릭터 이름');
   }
-  if (features.length > 0) {
-    visualTraits.push(`외형 및 꾸미기 요소(${features.join(', ')})를 빠짐없이 반영`);
+
+  if (materialText) {
+    enteredProfileLines.push(`- 캐릭터 소재: ${materialText}`);
+  } else {
+    missingFieldNames.push('캐릭터 소재');
   }
-  if (styleObj) {
-    visualTraits.push(`그림 스타일은 '${styleObj.label}'(${styleObj.promptDesc})로 일관되게 유지`);
+
+  if (personality) {
+    enteredProfileLines.push(`- 캐릭터 성격: ${personality}`);
+  } else {
+    missingFieldNames.push('캐릭터 성격');
   }
-  visualTraits.push(
-    isSheet
-      ? '기존 캐릭터 결과물 형식(캐릭터 설정집)의 외형과 설정을 일관되게 유지'
-      : '기존 캐릭터 결과물 형식(캐릭터 한 장)의 외형과 설정을 일관되게 유지'
-  );
+
+  if (trait) {
+    enteredProfileLines.push(`- 좋아하거나 잘하는 것: ${trait}`);
+  } else {
+    missingFieldNames.push('좋아하거나 잘하는 것');
+  }
+
+  if (specialPower) {
+    enteredProfileLines.push(`- 특별한 힘: ${specialPower}`);
+  } else if (hasNoPowerAnswer) {
+    enteredProfileLines.push('- 특별한 힘: 특별한 힘은 없음');
+  } else {
+    missingFieldNames.push('특별한 힘');
+  }
+
+  if (colorsText) {
+    enteredProfileLines.push(`- 캐릭터 색상: ${colorsText}`);
+  } else {
+    missingFieldNames.push('캐릭터 색상');
+  }
+
+  if (featuresText) {
+    enteredProfileLines.push(`- 캐릭터 특징: ${featuresText}`);
+  } else {
+    missingFieldNames.push('캐릭터 특징');
+  }
+
+  if (moodText) {
+    enteredProfileLines.push(`- 캐릭터 느낌: ${moodText}`);
+  } else {
+    missingFieldNames.push('캐릭터 느낌');
+  }
+
+  if (artStyleText) {
+    enteredProfileLines.push(
+      matchedStyleObj
+        ? `- 그림 스타일: ${artStyleText} (${matchedStyleObj.promptDesc})`
+        : `- 그림 스타일: ${artStyleText}`
+    );
+  } else {
+    missingFieldNames.push('그림 스타일');
+  }
 
   const charSectionParts: string[] = [];
-  if (profileLines.length > 0) {
+  if (enteredProfileLines.length > 0) {
     charSectionParts.push(
-      `나의 캐릭터 프로필 (읽기 쉬운 짧은 한국어 문장 또는 깔끔한 프로필 형태로 자연스럽게 정리하고, 적지 않은 항목은 임의로 지어내지 마):\n${profileLines.join('\n')}`
+      `입력된 캐릭터 정보 (학생이 직접 정한 내용이므로 최우선으로 정확히 반영해 줘):\n${enteredProfileLines.join('\n')}`
     );
   }
-  if (visualTraits.length > 0) {
-    charSectionParts.push(`캐릭터 시각 표현 유지 방향: ${visualTraits.join(', ')}.`);
+  if (missingFieldNames.length > 0) {
+    charSectionParts.push(
+      `미입력 항목 (AI 자동 작성 대상): ${missingFieldNames.join(', ')}`
+    );
   }
+
+  charSectionParts.push(
+    [
+      '[캐릭터 정보 반영 및 자동 작성 조건]',
+      '- 사용자가 입력한 캐릭터 정보는 우선적으로 반영하고 임의로 변경하지 마.',
+      '- 입력되지 않은 정보는 첨부한 캐릭터 이미지의 외형, 색상, 특징, 소품 및 분위기를 참고하여 자연스럽게 작성해 줘.',
+      '- 캐릭터 설정집이 첨부된 경우에는 설정집에 표시된 기존 정보를 우선적으로 활용해 줘.',
+      '- 캐릭터 이름이 없는 경우 설정집의 이름을 사용하고, 이름을 확인할 수 없다면 캐릭터에 어울리는 이름을 만들어 줘.',
+      '- 성격, 좋아하거나 잘하는 것, 특별한 힘 등 이미지에서 확인할 수 없는 설정은 캐릭터에 어울리는 긍정적이고 창의적인 내용으로 만들어 줘.',
+      '- 소개서에 들어가는 정보는 쉽고 짧으며 이해하기 좋은 한국어로 작성해 줘.',
+      "- 'AI에게 맡기기', '입력하지 않았어요', '선택하지 않음' 등의 안내 문구는 소개서 이미지에 표시하지 마.",
+      '- 새로운 설정을 추가하더라도 원본 캐릭터의 외형, 기본 형태, 의상, 색상, 액세서리, 소품 및 그림 스타일은 변경하지 마.',
+      '- 첨부한 굿즈 이미지의 디자인도 그대로 유지해 줘.',
+    ].join('\n')
+  );
+
   if (step2.selectedPoses.length > 0) {
     const poseLabels = step2.selectedPoses
       .map((id) => STICKER_POSE_OPTIONS.find((p) => p.id === id)?.label)
@@ -588,9 +719,8 @@ export function generateStep4ImagePrompt(appState: StudioAppState): string {
       );
     }
   }
-  if (charSectionParts.length > 0) {
-    lines.push(charSectionParts.join('\n'));
-  }
+
+  lines.push(charSectionParts.join('\n\n'));
 
   // 3. STEP 4 Q1 캐릭터 제작 이유
   if (createReason) {
@@ -690,7 +820,7 @@ export function generateStep4ImagePrompt(appState: StudioAppState): string {
       '- 명확한 정보 계층 구조, 사방의 충분한 여백, 캐릭터 이미지와 상품 목업 이미지의 균형을 맞춰 줘.',
       '- 모든 한글 텍스트는 오타 없이 정확하고 읽기 쉽게 표기하고, 내용이 잘리거나 글자·이미지가 서로 겹치지 않게 해 줘.',
       '- 불필요한 영어 문구, 임의의 브랜드 로고, 워터마크를 넣지 마.',
-      '- 학생이 비워 둔 항목의 화면 안내 문구, 지어낸 성격·능력·이야기, 불필요한 개인정보는 소개서 본문에 절대 넣지 마.',
+      "- 'AI에게 맡기기', '입력하지 않았어요', '선택하지 않음' 같은 화면 안내 문구나 불필요한 개인정보는 소개서 본문에 절대 넣지 마.",
     ].join('\n')
   );
 
@@ -698,50 +828,53 @@ export function generateStep4ImagePrompt(appState: StudioAppState): string {
 }
 
 export function generateStep4TextOnlyPrompt(appState: StudioAppState): string {
-  const { step1, step2, step3, step4 } = appState;
+  const { step2, step3, step4 } = appState;
   const lines: string[] = [];
 
   lines.push(
-    '지금까지 만든 내 캐릭터와 디자인 굿즈를 소개하는 "나만의 디자인 굿즈" 소개서 글 내용을 작성해 줘. 발달장애 고등학생이 스스로 읽고 친구와 선생님께 자신의 작품을 자신 있게 소개할 수 있도록 쉽고 자연스러운 한국어 문장으로 정리해 줘.'
+    '지금까지 만든 내 캐릭터와 디자인 굿즈를 소개하는 "나만의 디자인 굿즈" 소개서 글 내용을 작성해 줘. 발달장애 고등학생이 스스로 읽고 친구와 선생님께 자신의 작품을 자신 있게 소개할 수 있도록 쉽고 짧은 자연스러운 한국어 문장으로 정리해 줘.'
   );
 
+  const info = getResolvedStep4CharacterInfo(appState);
   const infoLines: string[] = [];
-  const charName = step1.characterName.trim();
-  if (charName) infoLines.push(`- 캐릭터 이름: ${charName}`);
+  const missingCharFields: string[] = [];
 
-  const mat1 = step1.material1.trim();
-  const mat2 = step1.material2.trim();
-  if (mat1 || mat2) {
-    infoLines.push(`- 캐릭터 소재: ${[mat1, mat2].filter(Boolean).join(', ')}`);
+  if (info.characterName) infoLines.push(`- 캐릭터 이름: ${info.characterName}`);
+  else missingCharFields.push('캐릭터 이름');
+
+  if (info.material) infoLines.push(`- 캐릭터 소재: ${info.material}`);
+  else missingCharFields.push('캐릭터 소재');
+
+  if (info.personality) infoLines.push(`- 캐릭터 성격: ${info.personality}`);
+  else missingCharFields.push('캐릭터 성격');
+
+  if (info.trait) infoLines.push(`- 좋아하거나 잘하는 것: ${info.trait}`);
+  else missingCharFields.push('좋아하거나 잘하는 것');
+
+  if (info.specialPower) {
+    infoLines.push(
+      isNoSpecialPowerAnswer(info.specialPower)
+        ? '- 특별한 힘: 특별한 힘은 없음'
+        : `- 특별한 힘: ${info.specialPower}`
+    );
+  } else {
+    missingCharFields.push('특별한 힘');
   }
 
-  const personality = (step1.personality ?? '').trim();
-  if (personality) infoLines.push(`- 캐릭터 성격: ${personality}`);
+  if (info.colors) infoLines.push(`- 캐릭터 색상: ${info.colors}`);
+  else missingCharFields.push('캐릭터 색상');
 
-  const trait = (step1.trait ?? '').trim();
-  if (trait) infoLines.push(`- 좋아하거나 잘하는 것: ${trait}`);
+  if (info.features) infoLines.push(`- 캐릭터 특징: ${info.features}`);
+  else missingCharFields.push('캐릭터 특징');
 
-  const rawPower = (step1.specialPower ?? '').trim();
-  if (rawPower && !isNoSpecialPowerAnswer(rawPower)) {
-    infoLines.push(`- 특별한 힘: ${rawPower}`);
-  }
+  if (info.mood) infoLines.push(`- 캐릭터 느낌: ${info.mood}`);
+  else missingCharFields.push('캐릭터 느낌');
+
+  if (info.artStyle) infoLines.push(`- 그림 스타일: ${info.artStyle}`);
+  else missingCharFields.push('그림 스타일');
 
   const createReason = resolveOptionOrCustom(step4.createReason, step4.createReasonCustom);
   if (createReason) infoLines.push(`- 캐릭터를 만든 이유: ${createReason}`);
-
-  if (step1.colorMode === 'custom' && step1.colors.length > 0) {
-    infoLines.push(`- 캐릭터 색상: ${step1.colors.join(', ')}`);
-  }
-  const features = getStep1FeaturesList(step1);
-  if (features.length > 0) infoLines.push(`- 캐릭터 특징·꾸미기: ${features.join(', ')}`);
-  if (step1.mood) {
-    const m = MOOD_OPTIONS.find((x) => x.id === step1.mood);
-    if (m) infoLines.push(`- 캐릭터 느낌: ${m.label}`);
-  }
-  if (step1.artStyle) {
-    const s = ART_STYLE_OPTIONS.find((x) => x.id === step1.artStyle);
-    if (s) infoLines.push(`- 그림 스타일: ${s.label}`);
-  }
 
   if (step2.selectedPoses.length > 0) {
     const poseLabels = step2.selectedPoses
@@ -780,11 +913,17 @@ export function generateStep4TextOnlyPrompt(appState: StudioAppState): string {
   if (giftRecipient) infoLines.push(`- 선물하고 싶은 대상: ${giftRecipient}`);
 
   if (infoLines.length > 0) {
-    lines.push(`반영할 정보 (적힌 정보만 사용하고, 비어 있는 항목은 생략해 줘):\n${infoLines.join('\n')}`);
+    lines.push(`반영할 정보 (사용자가 입력한 내용은 우선적으로 그대로 반영해 줘):\n${infoLines.join('\n')}`);
+  }
+
+  if (missingCharFields.length > 0) {
+    lines.push(
+      `미입력 캐릭터 정보 (${missingCharFields.join(', ')}): 첨부한 캐릭터 이미지나 캐릭터 설정집의 기존 정보를 우선 참고하여 자연스럽게 채워 주고, 이미지에서 알 수 없는 성격·좋아하는 것·특별한 힘 등은 캐릭터에 어울리는 긍정적이고 창의적인 내용으로 짧게 작성해 줘.`
+    );
   }
 
   lines.push(
-    '작성 규칙: 이미지, 제품 목업, 복잡한 시각 레이아웃은 생성하지 말고 오직 소개서 글 내용(제목, 캐릭터 소개, 만든 굿즈 소개, 가장 마음에 드는 굿즈와 이유, 선물하고 싶은 사람)만 텍스트로 작성해 줘. 내가 적지 않은 성격·능력·이야기를 임의로 창작하거나 답변의 원래 의미를 바꾸지 말고, 짧고 이해하기 쉬운 한국어 문장으로 써 줘.'
+    "작성 규칙: 이미지, 제품 목업, 복잡한 시각 레이아웃은 생성하지 말고 오직 소개서 글 내용(제목, 캐릭터 소개, 만든 굿즈 소개, 가장 마음에 드는 굿즈와 이유, 선물하고 싶은 사람)만 텍스트로 작성해 줘. 'AI에게 맡기기', '입력하지 않았어요', '선택하지 않음' 같은 안내 문구는 본문에 넣지 말고, 쉽고 짧은 한국어 문장으로 써 줘."
   );
 
   return lines.join('\n\n');

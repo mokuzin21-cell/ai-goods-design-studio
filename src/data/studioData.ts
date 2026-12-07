@@ -83,6 +83,10 @@ export const FEATURE_CATEGORIES: FeatureCategory[] = [
       { id: '긴 귀', label: '긴 귀' },
       { id: '복슬복슬한 털', label: '복슬복슬한 털' },
       { id: '작은 날개', label: '작은 날개' },
+      { id: '동글동글한 모양', label: '동글동글한 모양' },
+      { id: '반짝이는 몸', label: '반짝이는 몸' },
+      { id: '특별한 무늬', label: '특별한 무늬' },
+      { id: '투명한 몸', label: '투명한 몸' },
     ],
   },
   {

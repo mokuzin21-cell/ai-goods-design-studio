@@ -92,7 +92,21 @@ export interface Step4GoodsEntry {
   designLabel?: string;
 }
 
+export interface Step4CharacterInfo {
+  characterName: string;
+  material: string;
+  personality: string;
+  trait: string;
+  specialPower: string;
+  colors: string;
+  features: string;
+  mood: string;
+  artStyle: string;
+}
+
 export interface Step4State {
+  characterInfo: Step4CharacterInfo;
+  editedCharacterFields: Partial<Record<keyof Step4CharacterInfo, boolean>>;
   createReason: string;
   createReasonCustom: string;
   madeGoods: Step4GoodsEntry[];

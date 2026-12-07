@@ -10,12 +10,17 @@ import {
   Step1State,
   Step2State,
   Step3State,
+  Step4CharacterInfo,
   Step4GoodsEntry,
   Step4State,
   StepId,
   StudioAppState,
 } from './types';
-import { getGoodsDesignShortLabel } from './utils/promptGenerators';
+import {
+  deriveStep4CharacterInfoFromStep1,
+  getGoodsDesignShortLabel,
+  sanitizeStep4CharacterField,
+} from './utils/promptGenerators';
 
 const STORAGE_KEY = 'ai_design_goods_studio_v1';
 
@@ -54,7 +59,9 @@ const createDefaultStep3 = (): Step3State => ({
   history: [],
 });
 
-const createDefaultStep4 = (): Step4State => ({
+const createDefaultStep4 = (step1: Step1State = createDefaultStep1()): Step4State => ({
+  characterInfo: deriveStep4CharacterInfoFromStep1(step1),
+  editedCharacterFields: {},
   createReason: '',
   createReasonCustom: '',
   madeGoods: [],
@@ -66,6 +73,30 @@ const createDefaultStep4 = (): Step4State => ({
   giftRecipientCustom: '',
   introStyle: 'ai',
 });
+
+function syncStep4CharacterInfo(step1: Step1State, currentStep4: Step4State): Step4State {
+  const derived = deriveStep4CharacterInfoFromStep1(step1);
+  const edited = currentStep4.editedCharacterFields || {};
+  const currentInfo = currentStep4.characterInfo || derived;
+
+  const nextInfo: Step4CharacterInfo = {
+    characterName: edited.characterName ? currentInfo.characterName : derived.characterName,
+    material: edited.material ? currentInfo.material : derived.material,
+    personality: edited.personality ? currentInfo.personality : derived.personality,
+    trait: edited.trait ? currentInfo.trait : derived.trait,
+    specialPower: edited.specialPower ? currentInfo.specialPower : derived.specialPower,
+    colors: edited.colors ? currentInfo.colors : derived.colors,
+    features: edited.features ? currentInfo.features : derived.features,
+    mood: edited.mood ? currentInfo.mood : derived.mood,
+    artStyle: edited.artStyle ? currentInfo.artStyle : derived.artStyle,
+  };
+
+  return {
+    ...currentStep4,
+    characterInfo: nextInfo,
+    editedCharacterFields: edited,
+  };
+}
 
 const createDefaultState = (): StudioAppState => ({
   activeStep: 1,
@@ -113,12 +144,36 @@ function loadInitialState(): StudioAppState {
       mergedStep2.stickerFraming = 'face_and_hands';
     }
 
+    const defaultStep4 = createDefaultStep4(mergedStep1);
+    const parsedStep4: Partial<Step4State> = parsed.step4 || {};
+    const parsedCharInfo = parsedStep4.characterInfo;
+    const mergedCharInfo: Step4CharacterInfo = parsedCharInfo
+      ? {
+          characterName: sanitizeStep4CharacterField(parsedCharInfo.characterName),
+          material: sanitizeStep4CharacterField(parsedCharInfo.material),
+          personality: sanitizeStep4CharacterField(parsedCharInfo.personality),
+          trait: sanitizeStep4CharacterField(parsedCharInfo.trait),
+          specialPower: sanitizeStep4CharacterField(parsedCharInfo.specialPower),
+          colors: sanitizeStep4CharacterField(parsedCharInfo.colors),
+          features: sanitizeStep4CharacterField(parsedCharInfo.features),
+          mood: sanitizeStep4CharacterField(parsedCharInfo.mood),
+          artStyle: sanitizeStep4CharacterField(parsedCharInfo.artStyle),
+        }
+      : defaultStep4.characterInfo;
+
+    const mergedStep4 = syncStep4CharacterInfo(mergedStep1, {
+      ...defaultStep4,
+      ...parsedStep4,
+      characterInfo: mergedCharInfo,
+      editedCharacterFields: parsedStep4.editedCharacterFields || {},
+    });
+
     return {
       activeStep,
       step1: mergedStep1,
       step2: mergedStep2,
       step3: { ...defaults.step3, ...(parsed.step3 || {}) },
-      step4: { ...defaults.step4, ...(parsed.step4 || {}) },
+      step4: mergedStep4,
     };
   } catch {
     return defaults;
@@ -202,7 +257,12 @@ export default function App() {
     if (!confirmStepReset) return;
     setState((prev) => {
       if (confirmStepReset === 1) {
-        return { ...prev, step1: createDefaultStep1() };
+        const resetStep1 = createDefaultStep1();
+        return {
+          ...prev,
+          step1: resetStep1,
+          step4: syncStep4CharacterInfo(resetStep1, prev.step4),
+        };
       }
       if (confirmStepReset === 2) {
         return { ...prev, step2: createDefaultStep2() };
@@ -220,7 +280,7 @@ export default function App() {
       return {
         ...prev,
         step4: {
-          ...createDefaultStep4(),
+          ...createDefaultStep4(prev.step1),
           madeGoods: mapStep3ToStep4Goods(prev.step3),
         },
       };
@@ -303,7 +363,13 @@ export default function App() {
         {state.activeStep === 1 && (
           <Step1Character
             state={state.step1}
-            onChange={(step1) => setState((prev) => ({ ...prev, step1 }))}
+            onChange={(step1) =>
+              setState((prev) => ({
+                ...prev,
+                step1,
+                step4: syncStep4CharacterInfo(step1, prev.step4),
+              }))
+            }
             onResetStep={() => setConfirmStepReset(1)}
             onNextStep={() => goToStep(2)}
           />
@@ -335,7 +401,6 @@ export default function App() {
             onChange={(step4) => setState((prev) => ({ ...prev, step4 }))}
             onResetStep={() => setConfirmStepReset(4)}
             onPrevStep={() => goToStep(3)}
-            onGoToStep1={() => goToStep(1)}
           />
         )}
       </main>

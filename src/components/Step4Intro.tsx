@@ -1,20 +1,23 @@
 import React, { useState } from 'react';
-import { Check, Edit3, Plus, RefreshCw, X } from 'lucide-react';
+import { Check, Plus, RefreshCw, X } from 'lucide-react';
 import {
-  ART_STYLE_OPTIONS,
   CREATE_REASON_OPTIONS,
   FAVORITE_REASON_OPTIONS,
   GIFT_RECIPIENT_OPTIONS,
   GOODS_DEFINITIONS,
   INTRO_STYLE_OPTIONS,
-  MOOD_OPTIONS,
 } from '../data/studioData';
-import { IntroStyleId, Step4GoodsEntry, Step4State, StudioAppState } from '../types';
+import {
+  IntroStyleId,
+  Step4CharacterInfo,
+  Step4GoodsEntry,
+  Step4State,
+  StudioAppState,
+} from '../types';
 import {
   generateStep4ImagePrompt,
   generateStep4TextOnlyPrompt,
   getGoodsDesignShortLabel,
-  getStep1FeaturesList,
 } from '../utils/promptGenerators';
 import { PromptActionBar, SectionCard, StepHeaderBanner } from './CommonUI';
 import { GoodsDesignIllustration } from './illustrations/SpitzIllustrations';
@@ -136,12 +139,23 @@ const Step4OptionImage: React.FC<Step4OptionImageProps> = ({
   );
 };
 
+const CHARACTER_INFO_FIELDS: { key: keyof Step4CharacterInfo; label: string }[] = [
+  { key: 'characterName', label: '캐릭터 이름' },
+  { key: 'material', label: '캐릭터 소재' },
+  { key: 'personality', label: '캐릭터 성격' },
+  { key: 'trait', label: '좋아하거나 잘하는 것' },
+  { key: 'specialPower', label: '특별한 힘' },
+  { key: 'colors', label: '캐릭터 색상' },
+  { key: 'features', label: '캐릭터 특징' },
+  { key: 'mood', label: '캐릭터 느낌' },
+  { key: 'artStyle', label: '그림 스타일' },
+];
+
 interface Step4IntroProps {
   appState: StudioAppState;
   onChange: (next: Step4State) => void;
   onResetStep: () => void;
   onPrevStep: () => void;
-  onGoToStep1: () => void;
 }
 
 export const Step4Intro: React.FC<Step4IntroProps> = ({
@@ -149,27 +163,24 @@ export const Step4Intro: React.FC<Step4IntroProps> = ({
   onChange,
   onResetStep,
   onPrevStep,
-  onGoToStep1,
 }) => {
-  const { step1, step3, step4 } = appState;
+  const { step3, step4 } = appState;
   const [showAddGoodsPicker, setShowAddGoodsPicker] = useState(false);
   const [customGoodsName, setCustomGoodsName] = useState('');
 
-  const materialText = [step1.material1.trim(), step1.material2.trim()]
-    .filter(Boolean)
-    .join(', ');
-  const personalityText = (step1.personality ?? '').trim();
-  const traitText = (step1.trait ?? '').trim();
-  const specialPowerText = (step1.specialPower ?? '').trim();
-  const featuresList = getStep1FeaturesList(step1);
-  const moodLabel = MOOD_OPTIONS.find((m) => m.id === step1.mood)?.label;
-  const styleLabel = ART_STYLE_OPTIONS.find((s) => s.id === step1.artStyle)?.label;
-  const colorSummary =
-    step1.colorMode === 'ai'
-      ? 'AI에게 맡기기'
-      : step1.colors.length > 0
-        ? step1.colors.join(', ')
-        : '정하지 않음';
+  const handleCharacterFieldChange = (field: keyof Step4CharacterInfo, value: string) => {
+    onChange({
+      ...step4,
+      characterInfo: {
+        ...step4.characterInfo,
+        [field]: value,
+      },
+      editedCharacterFields: {
+        ...(step4.editedCharacterFields || {}),
+        [field]: true,
+      },
+    });
+  };
 
   const handleSyncFromStep3 = () => {
     const synced: Step4GoodsEntry[] = step3.selectedGoods.map((item) => ({
@@ -252,100 +263,63 @@ export const Step4Intro: React.FC<Step4IntroProps> = ({
         showExampleNote={false}
       />
 
-      {/* 캐릭터 정보 자동 연동 영역 */}
+      {/* 내가 만든 캐릭터 정보 입력/수정 영역 */}
       <section className="bg-white rounded-2xl border-2 border-purple-200 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#21172E]">
-              내가 만든 캐릭터 정보 (STEP 1 자동 연동)
-            </h2>
-            <p className="text-sm text-[#4A3B5C] mt-0.5">
-              앞에서 정한 캐릭터 정보가 소개서에 자동으로 들어가요.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onGoToStep1}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#6D28D9]/40 bg-[#F3E8FF] hover:bg-purple-200/70 text-[#4C1D95] font-bold text-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6D28D9]/40"
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>STEP 1에서 수정하기</span>
-          </button>
+        <div>
+          <h2 className="text-lg sm:text-xl font-bold text-[#21172E]">
+            내가 만든 캐릭터 정보
+          </h2>
+          <p className="text-sm text-[#4A3B5C] mt-0.5">
+            STEP 1에서 정한 정보가 자동으로 들어와요. 원하는 내용으로 자유롭게 바꿀 수 있어요.
+          </p>
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 이름</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {step1.characterName.trim() || '아직 정하지 않았어요'}
-            </dd>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {CHARACTER_INFO_FIELDS.map((field) => {
+            const value = step4.characterInfo?.[field.key] ?? '';
+            const inputId = `step4-char-${field.key}`;
+            return (
+              <div
+                key={field.key}
+                className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5"
+              >
+                <label
+                  htmlFor={inputId}
+                  className="block text-xs font-bold text-[#5A4B6C] mb-1.5"
+                >
+                  {field.label}
+                </label>
+                <div className="relative">
+                  <input
+                    id={inputId}
+                    type="text"
+                    value={value}
+                    onChange={(e) => handleCharacterFieldChange(field.key, e.target.value)}
+                    placeholder="AI에게 맡기기"
+                    className="w-full rounded-lg border border-purple-200 bg-white px-3 py-2 pr-8 text-base font-bold text-[#21172E] placeholder:font-medium placeholder:text-slate-400 focus:border-[#6D28D9] focus:outline-none focus:ring-4 focus:ring-[#6D28D9]/20"
+                  />
+                  {value && (
+                    <button
+                      type="button"
+                      onClick={() => handleCharacterFieldChange(field.key, '')}
+                      aria-label={`${field.label} 지우기`}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-[#21172E] hover:bg-[#F3E8FF]"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 소재</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {materialText || '아직 입력하지 않았어요'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 성격</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {personalityText || '입력하지 않았어요'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">좋아하거나 잘하는 것</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {traitText || '입력하지 않았어요'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">특별한 힘</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {specialPowerText || '입력하지 않았어요'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 색상</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">{colorSummary}</dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 특징</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {step1.noFeatures
-                ? '추가하지 않음'
-                : featuresList.length > 0
-                  ? featuresList.join(', ')
-                  : '선택하지 않음'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">캐릭터 느낌</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {moodLabel || '선택하지 않음'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">그림 스타일</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {styleLabel || '선택하지 않음'}
-            </dd>
-          </div>
-
-          <div className="rounded-xl bg-[#FAF9FC] border border-purple-200/80 p-3.5">
-            <dt className="text-xs font-bold text-[#5A4B6C]">만드는 형태</dt>
-            <dd className="mt-1 text-base font-bold text-[#21172E]">
-              {step1.outputFormat === 'sheet' ? '캐릭터 설정집' : '캐릭터 한 장'}
-            </dd>
-          </div>
-        </dl>
+        <div className="rounded-xl bg-[#F3E8FF]/60 border border-purple-200 px-4 py-3 text-sm sm:text-base text-[#21172E]">
+          <p className="font-bold text-[#4C1D95]">모든 항목을 입력하지 않아도 괜찮아요!</p>
+          <p className="text-sm text-[#4A3B5C] mt-0.5">
+            빈칸은 AI가 캐릭터에 어울리는 내용으로 채워 줘요.
+          </p>
+        </div>
       </section>
 
       {/* Q1. 왜 이 캐릭터를 만들었나요? */}

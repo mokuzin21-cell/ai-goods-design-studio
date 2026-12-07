@@ -17,6 +17,11 @@ import {
   MaterialMiniIllustration,
 } from './illustrations/SpitzIllustrations';
 
+import q8RoundShapeImg from '../assets/images/q8_round_shape_1796644914671.jpg';
+import q8SparklingBodyImg from '../assets/images/q8_sparkling_body_1796644915237.jpg';
+import q8SpecialPatternImg from '../assets/images/q8_special_pattern_1796644915566.jpg';
+import q8TransparentBodyImg from '../assets/images/q8_transparent_body_1796644915328.jpg';
+
 const BASE_URL = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -44,6 +49,10 @@ const FEATURE_IMAGE_PATHS: Record<string, string> = {
   '긴 귀': `${BASE_URL}assets/aistudio/q8_long_ears_2f28e45e.png`,
   '복슬복슬한 털': `${BASE_URL}assets/aistudio/q8_fluffy_fur_e52a8217.png`,
   '작은 날개': `${BASE_URL}assets/aistudio/q8_small_wings_50bd71fb.png`,
+  '동글동글한 모양': q8RoundShapeImg,
+  '반짝이는 몸': q8SparklingBodyImg,
+  '특별한 무늬': q8SpecialPatternImg,
+  '투명한 몸': q8TransparentBodyImg,
   마이크: `${BASE_URL}assets/aistudio/q8_microphone_811b64f8.png`,
   악기: `${BASE_URL}assets/aistudio/q8_instrument_bc025ca6.png`,
   게임기: `${BASE_URL}assets/aistudio/q8_game_console_54a04786.png`,
@@ -637,7 +646,7 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
       {/* Q8. 어떤 모습으로 꾸밀까요? */}
       <SectionCard
         title="Q8. 어떤 모습으로 꾸밀까요?"
-        description="캐릭터의 생김새와 입거나 들고 있을 것을 골라요."
+        description="캐릭터를 특별하게 만들어 줄 특징과 소품을 골라요."
       >
         <div className="space-y-6">
           {FEATURE_CATEGORIES.map((category) => (
@@ -676,6 +685,7 @@ export const Step1Character: React.FC<Step1CharacterProps> = ({
                         <img
                           src={FEATURE_IMAGE_PATHS[item.id]}
                           alt={item.label}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-contain block"
                         />
                       </div>
