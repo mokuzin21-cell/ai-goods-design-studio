@@ -75,6 +75,8 @@ export interface Step3State {
   colorMode: GoodsColorMode;
   customColors: string[];
   history: GoodsBatchRecord[];
+  editedPrompt: string;
+  isPromptEdited: boolean;
 }
 
 export type IntroStyleId =

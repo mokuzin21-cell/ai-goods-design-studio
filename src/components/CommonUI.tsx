@@ -152,6 +152,10 @@ interface PromptActionBarProps {
   secondaryModeTabLabel?: string;
   secondaryViewerLabel?: string;
   copySuccessMessage?: string;
+  editablePrompt?: boolean;
+  onPromptChange?: (nextText: string) => void;
+  isPromptEdited?: boolean;
+  onResetPromptToDefault?: () => void;
 }
 
 export const PromptActionBar: React.FC<PromptActionBarProps> = ({
@@ -172,6 +176,10 @@ export const PromptActionBar: React.FC<PromptActionBarProps> = ({
   secondaryModeTabLabel = '글 내용용',
   secondaryViewerLabel = '소개서 글 내용 프롬프트',
   copySuccessMessage = '프롬프트를 복사했어요! ChatGPT에 붙여넣고 이미지를 만들어 보세요.',
+  editablePrompt = false,
+  onPromptChange,
+  isPromptEdited = false,
+  onResetPromptToDefault,
 }) => {
   const [isPromptOpen, setIsPromptOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed' | 'copied_secondary'>('idle');
@@ -327,55 +335,102 @@ export const PromptActionBar: React.FC<PromptActionBarProps> = ({
       )}
 
       {/* Collapsible Prompt Textarea */}
-      {isPromptOpen && (
-        <div className="pt-2 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="generated-prompt-viewer"
-              className="text-sm font-bold text-[#21172E]"
-            >
-              {activePreviewMode === 'secondary'
-                ? secondaryViewerLabel
-                : 'ChatGPT에 붙여넣을 프롬프트'}
-            </label>
-            {secondaryPromptText && (
-              <div className="flex items-center gap-1.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setActivePreviewMode('main')}
-                  className={`px-2.5 py-1 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
-                    activePreviewMode === 'main'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'bg-slate-100 text-[#4A3B5C]'
-                  }`}
-                >
-                  {mainModeTabLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePreviewMode('secondary')}
-                  className={`px-2.5 py-1 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
-                    activePreviewMode === 'secondary'
-                      ? 'bg-[#6D28D9] text-white'
-                      : 'bg-slate-100 text-[#4A3B5C]'
-                  }`}
-                >
-                  {secondaryModeTabLabel}
-                </button>
+      {isPromptOpen && (() => {
+        const isMainEditable = editablePrompt && activePreviewMode === 'main';
+        return (
+          <div className="pt-2 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="generated-prompt-viewer"
+                className="text-sm font-bold text-[#21172E]"
+              >
+                {activePreviewMode === 'secondary'
+                  ? secondaryViewerLabel
+                  : isMainEditable
+                    ? 'ChatGPT에 붙여넣을 프롬프트 (직접 수정 가능)'
+                    : 'ChatGPT에 붙여넣을 프롬프트'}
+              </label>
+
+              <div className="flex items-center gap-2">
+                {isMainEditable && isPromptEdited && onResetPromptToDefault && (
+                  <button
+                    type="button"
+                    onClick={onResetPromptToDefault}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-purple-200 bg-white hover:bg-[#F3E8FF]/60 text-xs font-bold text-[#4C1D95] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>기본 프롬프트로 되돌리기</span>
+                  </button>
+                )}
+                {secondaryPromptText && (
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActivePreviewMode('main')}
+                      className={`px-2.5 py-1 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
+                        activePreviewMode === 'main'
+                          ? 'bg-[#6D28D9] text-white'
+                          : 'bg-slate-100 text-[#4A3B5C]'
+                      }`}
+                    >
+                      {mainModeTabLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivePreviewMode('secondary')}
+                      className={`px-2.5 py-1 rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9] ${
+                        activePreviewMode === 'secondary'
+                          ? 'bg-[#6D28D9] text-white'
+                          : 'bg-slate-100 text-[#4A3B5C]'
+                      }`}
+                    >
+                      {secondaryModeTabLabel}
+                    </button>
+                  </div>
+                )}
               </div>
+            </div>
+
+            <textarea
+              id="generated-prompt-viewer"
+              ref={textareaRef}
+              readOnly={!isMainEditable}
+              value={
+                isMainEditable
+                  ? displayedPrompt
+                  : displayedPrompt || '필수 항목을 먼저 선택하거나 입력하면 프롬프트가 완성돼요.'
+              }
+              onChange={
+                isMainEditable
+                  ? (e) => onPromptChange?.(e.target.value)
+                  : undefined
+              }
+              onClick={
+                isMainEditable
+                  ? undefined
+                  : (e) => e.currentTarget.select()
+              }
+              placeholder={
+                isMainEditable
+                  ? '프롬프트 내용을 자유롭게 수정하거나 원하는 문장을 입력해 주세요.'
+                  : undefined
+              }
+              rows={isMainEditable ? 11 : 7}
+              className={`w-full rounded-xl p-4 text-sm sm:text-base text-[#21172E] leading-relaxed focus:outline-none focus:ring-4 focus:ring-[#6D28D9]/30 ${
+                isMainEditable
+                  ? 'border-2 border-purple-200 bg-white focus:border-[#6D28D9] min-h-[260px] resize-y'
+                  : 'border border-purple-200 bg-[#FAF9FC]'
+              }`}
+            />
+
+            {isMainEditable && (
+              <p className="text-xs sm:text-sm text-[#5A4B6C]">
+                원하는 문장을 추가하거나 수정하면 &apos;프롬프트 복사하기&apos;를 눌렀을 때 수정한 내용이 그대로 복사돼요.
+              </p>
             )}
           </div>
-          <textarea
-            id="generated-prompt-viewer"
-            ref={textareaRef}
-            readOnly
-            value={displayedPrompt || '필수 항목을 먼저 선택하거나 입력하면 프롬프트가 완성돼요.'}
-            rows={7}
-            onClick={(e) => e.currentTarget.select()}
-            className="w-full rounded-xl border border-purple-200 bg-[#FAF9FC] p-4 text-sm sm:text-base text-[#21172E] leading-relaxed focus:outline-none focus:ring-4 focus:ring-[#6D28D9]/30"
-          />
-        </div>
-      )}
+        );
+      })()}
 
       {/* Step Navigation Row */}
       <div className="pt-3 border-t border-purple-100 flex items-center justify-between gap-3">

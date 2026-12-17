@@ -400,7 +400,7 @@ export function generateStep3Prompt(state: StudioAppState['step3']): string {
 
   const lines: string[] = [];
 
-  lines.push('이 채팅에서 처음 만든 기본 캐릭터를 활용하여 나만의 디자인 굿즈 목업을 만들어줘.');
+  lines.push('첨부된 캐릭터 이미지를 활용하여 다양한 굿즈를 만들어 주세요.');
 
   lines.push(
     '기본 캐릭터 유지 조건: STEP 1의 정면 전신 이미지 속 기본 캐릭터(외형, 색상, 의상, 소품, 그림 스타일)를 그대로 유지해서 각 상품에 적용해 줘. 완성된 캐릭터 스티커 이미지를 함께 활용하는 경우에는 그 스티커 이미지를 그대로 사용해 줘.'

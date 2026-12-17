@@ -360,18 +360,38 @@ export const Step3Goods: React.FC<Step3GoodsProps> = ({
     });
   };
 
+  const generatedPromptText = generateStep3Prompt(state);
+  const finalPromptText = state.isPromptEdited ? state.editedPrompt : generatedPromptText;
+
   const isCustomColorValid =
     state.colorMode !== 'custom' || state.customColors.length > 0;
-  const canCopy = selectedCount >= 1 && isCustomColorValid;
+  const canCopy =
+    selectedCount >= 1 && isCustomColorValid && Boolean(finalPromptText.trim());
 
   let disabledReason = '';
   if (selectedCount === 0) {
     disabledReason = 'Q1에서 만들고 싶은 굿즈를 1개 이상 선택해 주세요.';
   } else if (!isCustomColorValid) {
     disabledReason = 'Q3에서 원하는 굿즈 색상을 1가지 이상 선택해 주세요.';
+  } else if (!finalPromptText.trim()) {
+    disabledReason = '프롬프트 내용이 비어 있어요. 내용을 입력하거나 기본 프롬프트로 되돌려 주세요.';
   }
 
-  const promptText = generateStep3Prompt(state);
+  const handlePromptChange = (nextPrompt: string) => {
+    onChange({
+      ...state,
+      editedPrompt: nextPrompt,
+      isPromptEdited: true,
+    });
+  };
+
+  const handleResetPromptToDefault = () => {
+    onChange({
+      ...state,
+      editedPrompt: '',
+      isPromptEdited: false,
+    });
+  };
 
   const customAddedItems = state.selectedGoods.filter((item) => item.isCustom);
 
@@ -766,10 +786,14 @@ export const Step3Goods: React.FC<Step3GoodsProps> = ({
       </SectionCard>
 
       <PromptActionBar
-        promptText={promptText}
+        promptText={finalPromptText}
         canCopy={canCopy}
         disabledReason={disabledReason}
         onCopySuccess={handleSaveBatchOnCopy}
+        editablePrompt={true}
+        onPromptChange={handlePromptChange}
+        isPromptEdited={Boolean(state.isPromptEdited)}
+        onResetPromptToDefault={handleResetPromptToDefault}
         prevStepLabel="이전 단계 (STEP 2)"
         onPrevStep={onPrevStep}
         nextStepLabel="다음 단계 (STEP 4)"

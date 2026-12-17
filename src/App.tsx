@@ -57,6 +57,8 @@ const createDefaultStep3 = (): Step3State => ({
   colorMode: 'ai',
   customColors: [],
   history: [],
+  editedPrompt: '',
+  isPromptEdited: false,
 });
 
 const createDefaultStep4 = (step1: Step1State = createDefaultStep1()): Step4State => ({
@@ -168,11 +170,18 @@ function loadInitialState(): StudioAppState {
       editedCharacterFields: parsedStep4.editedCharacterFields || {},
     });
 
+    const mergedStep3: Step3State = {
+      ...defaults.step3,
+      ...(parsed.step3 || {}),
+    };
+    if (typeof mergedStep3.editedPrompt !== 'string') mergedStep3.editedPrompt = '';
+    if (typeof mergedStep3.isPromptEdited !== 'boolean') mergedStep3.isPromptEdited = false;
+
     return {
       activeStep,
       step1: mergedStep1,
       step2: mergedStep2,
-      step3: { ...defaults.step3, ...(parsed.step3 || {}) },
+      step3: mergedStep3,
       step4: mergedStep4,
     };
   } catch {
